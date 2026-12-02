@@ -1,7 +1,7 @@
 {
   "name": "zeta",
   "title": "Zeta",
-  "version": "22.2.4",
+  "version": "22.2.5",
   "private": true,
   "type": "module",
   "engines": {
