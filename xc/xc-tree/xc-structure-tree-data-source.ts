@@ -88,8 +88,8 @@ export class XcStructureTreeDataSource extends XcBaseStructureTreeDataSource {
             const getter = dataTemplate.dataWrapper.getter;
             const dataChangeSetter = (value: any): void => {
                 // explicitly don't match with triple-equals to not consider string -> number (>>"123" -> 123<<) as change
-
-                const change = getter() !== value;
+                // eslint-disable-next-line eqeqeq
+                const change = getter() != value;
                 setter(value);
                 if (change) {
                     this._contentChangeSubject.next();
