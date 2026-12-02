@@ -16,7 +16,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
 import { HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import { ConfigService } from '@zeta/api/config.service';
 import { Observable } from 'rxjs';
 import { SKIP_API_INTERCEPTOR } from './api-context';
@@ -24,7 +24,7 @@ import { SKIP_API_INTERCEPTOR } from './api-context';
 export { SKIP_API_INTERCEPTOR } from './api-context';
 
 
-@Injectable()
+@Service({ autoProvided: false })
 export class ApiInterceptor implements HttpInterceptor {
     private readonly configService = inject(ConfigService);
 
