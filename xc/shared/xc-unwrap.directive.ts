@@ -15,16 +15,19 @@
  * limitations under the License.
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
-import { AfterViewInit, Directive, ElementRef, inject } from '@angular/core';
+import { AfterViewInit, Directive, ElementRef, OnDestroy, inject } from '@angular/core';
 
 
 /**
  * Unwraps that DOM element with this directive attached to it
  */
 @Directive({ selector: '[xc-unwrap]' })
-export class XcUnwrapDirective implements AfterViewInit {
+export class XcUnwrapDirective implements AfterViewInit, OnDestroy {
     protected readonly element = inject(ElementRef);
 
+    // Remember all unwrapped children and their new parent element
+    private unwrappedChildren: Element[] = [];
+    private parent: Element;
 
 
     ngAfterViewInit() {
@@ -34,18 +37,32 @@ export class XcUnwrapDirective implements AfterViewInit {
     }
 
 
+    /*
+    * Prevents that the unwrapped children remain in the DOM after the directive is removed and would be duplicated as soon
+    * as the directive is re-applied (e.g. when the hidden field of xc-definition-proxy toggles between false and true).
+    */
+    ngOnDestroy() {
+        if (this.unwrappedChildren.length > 0) {
+            this.unwrappedChildren.forEach(child => {
+                this.parent?.removeChild(child);
+            });
+        }
+    }
+
+
     /**
-     * Returns unwrapped children
+     * Unwraps the element's children and appends them to the parent element.
+     * Returns the unwrapped children.
      */
     protected unwrap(element: Element): Element[] {
-        const parent = element.parentElement;
-        const children = Array.from(element.children ?? []);
+        this.parent = element.parentElement;
+        this.unwrappedChildren = Array.from(element.children ?? []);
 
-        children.forEach(child =>
-            parent?.appendChild(child)
+        this.unwrappedChildren.forEach(child =>
+            this.parent?.appendChild(child)
         );
 
-        parent?.removeChild(element);
-        return children;
+        this.parent?.removeChild(element);
+        return this.unwrappedChildren;
     }
 }
