@@ -244,7 +244,11 @@ export class XcFormBaseComponent extends XcFormComponent implements AfterContent
     }
 
 
-    get errorContent(): string {
+    /** Validator message without field name. */
+    get errorMessage(): string {
+        if (!this.formControl.errors) {
+            return '';
+        }
         const errorFunc = (key: string, data: any): string => {
             switch (key) {
                 case 'email': return this.i18n.translateInstant('zeta.xc-form-base.email');
@@ -262,7 +266,6 @@ export class XcFormBaseComponent extends XcFormComponent implements AfterContent
                 default: return key;
             }
         };
-        // @ts-expect-error(TODO:)
         return Object.keys(this.formControl.errors).map(
             key => {
                 // @ts-expect-error(TODO:)
@@ -273,6 +276,21 @@ export class XcFormBaseComponent extends XcFormComponent implements AfterContent
                 return this.transformErrorMessageCase(message);
             }
         ).join(', ');
+    }
+
+
+    /** Field name + validator message for screen readers on blur. */
+    get errorContent(): string {
+        const message = this.errorMessage;
+        const fieldName = (this.ariaLabel || '').trim();
+        if (!message || !fieldName) {
+            return message;
+        }
+        return this.i18n.translateInstant(
+            'zeta.xc-form-base.error-with-field',
+            { key: '$0', value: fieldName },
+            { key: '$1', value: message }
+        );
     }
 
     readonly tabIndex = input<number>(0, { alias: 'xc-form-field-tab-index' });
