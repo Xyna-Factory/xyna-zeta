@@ -15,7 +15,7 @@
  * limitations under the License.
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
-import { Component, Input, OnDestroy, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnDestroy, inject } from '@angular/core';
 
 import { Subscription } from 'rxjs';
 
@@ -29,6 +29,7 @@ import { XcTreeComponent } from '../../../../xc-tree/xc-tree.component';
 
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'xc-tree-panel-definition',
     templateUrl: './xc-tree-panel-definition.component.html',
     styleUrls: ['./xc-tree-panel-definition.component.scss'],
@@ -39,7 +40,9 @@ export class XcTreePanelDefinitionComponent extends XcFormPanelDefinitionCompone
     private readonly i18n = inject(I18nService);
 
 
+    // @ts-expect-error(TODO:)
     dataSource: XcStructureTreeDataSource;
+    // @ts-expect-error(TODO:)
     private readonly contentChangeSubscription: Subscription;
 
 

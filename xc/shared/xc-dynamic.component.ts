@@ -15,22 +15,24 @@
  * limitations under the License.
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
-import { Component, InjectionToken, Injector, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, InjectionToken, Injector, inject } from '@angular/core';
 
 
 export type XcDynamicComponentType<D> = new (...args: any[]) => XcDynamicComponent<D>;
 
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     template: ''
 })
 export abstract class XcDynamicComponent<D> {
 
+    //@ts-expect-error(TODO:)
     readonly injectedData: D;
 
 
     constructor() {
-        const injector = inject(Injector, { optional: true });
+        const injector = inject(Injector);
 
         try {
             this.injectedData = injector.get(this.getToken());

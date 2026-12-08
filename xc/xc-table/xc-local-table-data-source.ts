@@ -17,6 +17,8 @@
  */
 import { Observable } from 'rxjs';
 
+import { Signal } from '@angular/core';
+
 import { Xo } from '../../api';
 import { Comparable } from '../../base';
 import { XcSortPredicate } from '../shared/xc-sort';
@@ -26,7 +28,9 @@ import { MULTISELECT_FILTER_SEPARATOR, XcTableData, XcTableDataFilter, XcTableDa
 
 export class XcLocalTableDataSource<T extends Comparable = Comparable> extends XcTableDataSource<T> {
 
+    // @ts-expect-error(TODO:)
     protected _localTableData: XcTableData<T>;
+    // @ts-expect-error(TODO:)
     protected _localTableDataAsync: Observable<any>;
 
 
@@ -48,11 +52,15 @@ export class XcLocalTableDataSource<T extends Comparable = Comparable> extends X
             this.tableCounts.totalCount = rows.length;
 
             // skip leading rows
+            // @ts-expect-error(TODO:)
             if (options.skip > 0) {
+                // @ts-expect-error(TODO:)
                 rows = this.skipRows(rows, options.skip);
             }
             // limit remaining rows
+            // @ts-expect-error(TODO:)
             if (options.limit >= 0) {
+                // @ts-expect-error(TODO:)
                 rows = this.limitRows(rows, options.limit);
             }
             // set data
@@ -133,7 +141,7 @@ export class XcLocalTableDataSource<T extends Comparable = Comparable> extends X
 
 
     // eslint-disable-next-line @typescript-eslint/no-wrapper-object-types
-    resolve(row: T, path: string): XcTemplate[] | Object {
+    resolve(row: T, path: string): XcTemplate[] | Signal<string> | Object {
         return row instanceof Xo
             ? this.resolveXo(row, path)
             : row[path];

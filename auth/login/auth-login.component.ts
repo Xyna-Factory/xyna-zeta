@@ -18,14 +18,16 @@
 import { EMPTY, Observable } from 'rxjs';
 import { catchError, filter, finalize } from 'rxjs/operators';
 
-import { Component, effect, inject, signal, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, viewChild } from '@angular/core';
+import { ConfigService } from '@zeta/api/config.service';
 
 import { XcI18nContextDirective, XcI18nTranslateDirective } from '../../i18n/i18n.directive';
+import { XcI18nPipe } from '../../i18n/i18n.pipe';
 import { I18nParam, I18nService } from '../../i18n/i18n.service';
 import { XcDialogService, XcTabBarItem } from '../../xc';
-import { XcAutocompleteDataWrapper } from '../../xc/xc-form/xc-form-autocomplete/xc-form-autocomplete.component';
 import { XcOptionItemString } from '../../xc/shared/xc-item';
 import { XcButtonComponent } from '../../xc/xc-button/xc-button.component';
+import { XcAutocompleteDataWrapper } from '../../xc/xc-form/xc-form-autocomplete/xc-form-autocomplete.component';
 import { XcIconComponent } from '../../xc/xc-icon/xc-icon.component';
 import { XcLanguageSelectorComponent } from '../../xc/xc-language-selector/xc-language-selector.component';
 import { XcPanelComponent } from '../../xc/xc-panel/xc-panel.component';
@@ -38,7 +40,6 @@ import { SmartCardLoginTabComponent } from '../forms/smart-card-login-tab.compon
 import { SmartCardLoginComponent } from '../forms/smart-card-login.component';
 import { WorkflowLoginTabComponent } from '../forms/workflow-login-tab.component';
 import { WorkflowLoginComponent } from '../forms/workflow-login.component';
-import { ConfigService } from '@zeta/api/config.service';
 
 
 export interface LoginComponentData {
@@ -57,19 +58,17 @@ export interface LoginComponentData {
 }
 
 
-interface LoginTabItem {
-    closable: boolean;
+interface LoginTabItem extends XcTabBarItem<LoginComponentData> {
     component: any;
-    name: string;
-    data: LoginComponentData;
 }
 
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'auth-login',
     templateUrl: './auth-login.component.html',
     styleUrls: ['./auth-login.component.scss'],
-    imports: [XcPanelComponent, XcI18nContextDirective, XcIconComponent, XcI18nTranslateDirective, XcLanguageSelectorComponent, XcTabBarComponent, SmartCardLoginComponent, CredentialsLoginComponent, WorkflowLoginComponent, XcButtonComponent]
+    imports: [XcPanelComponent, XcI18nContextDirective, XcIconComponent, XcI18nTranslateDirective, XcLanguageSelectorComponent, XcTabBarComponent, SmartCardLoginComponent, CredentialsLoginComponent, WorkflowLoginComponent, XcButtonComponent, XcI18nPipe]
 })
 export class AuthLoginComponent {
     protected readonly authService = inject(AuthService);
@@ -79,15 +78,17 @@ export class AuthLoginComponent {
 
 
     private readonly smartCardRoleDataWrapper = new XcAutocompleteDataWrapper<string>(
+        // @ts-expect-error(TODO:)
         () => this.smartCardTabItem.data.selectedRole,
+        // @ts-expect-error(TODO:)
         (role: string) => this.smartCardTabItem.data.selectedRole = role
     );
 
     readonly smartCardTabItem: LoginTabItem = {
         closable: false,
         component: SmartCardLoginTabComponent,
-        name: 'SmartCard',
-        data: <LoginComponentData>{
+        name: this.i18n.translateSignal('zeta.auth-login.tab-smartcard'),
+        data: {
             username: '',
             selectedRole: undefined,
             roleSelectionDataWrapper: this.smartCardRoleDataWrapper,
@@ -95,49 +96,49 @@ export class AuthLoginComponent {
             usernameTabIndex: 1,
             usernameSuffixTabIndex: 4,
             roleTabIndex: 2,
-            roleSuffixTabIndex: 5,
+            roleSuffixTabIndex: 5
         }
     };
 
     readonly credentialsTabItem: LoginTabItem = {
         closable: false,
         component: CredentialsLoginTabComponent,
-        name: 'Credentials',
-        data: <LoginComponentData>{
+        name: this.i18n.translateSignal('zeta.auth-login.tab-credentials'),
+        data: {
             username: '',
             password: '',
             onEnter: this.login.bind(this),
             usernameTabIndex: 1,
             usernameSuffixTabIndex: 4,
             passwordTabIndex: 2,
-            passwordSuffixTabIndex: 5,
+            passwordSuffixTabIndex: 5
         }
     };
 
     readonly workflowTabItem: LoginTabItem = {
         closable: false,
         component: WorkflowLoginTabComponent,
-        name: 'Workflow',
-        data: <LoginComponentData>{
+        name: this.i18n.translateSignal('zeta.auth-login.tab-workflow'),
+        data: {
             username: '',
             password: '',
             onEnter: this.login.bind(this),
             usernameTabIndex: 1,
             usernameSuffixTabIndex: 4,
             passwordTabIndex: 2,
-            passwordSuffixTabIndex: 5,
+            passwordSuffixTabIndex: 5
         }
     };
 
-    @ViewChild(XcTabBarComponent, { static: false })
-    tabBar: XcTabBarComponent;
+    readonly tabBar = viewChild(XcTabBarComponent);
 
     tabBarSelection = this.smartCardTabItem;
     smartCardDomain = '';
 
     workflowDomain = '';
 
-    private _pending = signal(false);
+    private readonly _pending = signal(false);
+    // @ts-expect-error(TODO:)
     privacyLinkDefined = !!this.configService.config.zeta.getPrivacyLink;
 
     tabBarItems: Array<XcTabBarItem> = [];
@@ -166,8 +167,11 @@ export class AuthLoginComponent {
         // Signal-Effekt: Synchronisiere disabled state
         effect(() => {
             const pending = this._pending();
+            // @ts-expect-error(TODO:)
             this.smartCardTabItem.data.disabled = pending;
+            // @ts-expect-error(TODO:)
             this.credentialsTabItem.data.disabled = pending;
+            // @ts-expect-error(TODO:)
             this.workflowTabItem.data.disabled = pending;
         });
     }
@@ -186,14 +190,17 @@ export class AuthLoginComponent {
     }
 
     get useSmartCardLogin(): boolean {
+        // @ts-expect-error(TODO:)
         return this.configService.config.zeta.auth ? this.configService.config.zeta.auth.smartCardLogin : false;
     }
 
     get useCredentialsLogin(): boolean {
+        // @ts-expect-error(TODO:)
         return this.configService.config.zeta.auth ? this.configService.config.zeta.auth.credentialsLogin : true;
     }
 
     get useWorkflowLogin(): boolean {
+        // @ts-expect-error(TODO:)
         return (this.configService.config.zeta.auth && this.configService.config.zeta.auth.credentialsWorkflowOptions) ? this.configService.config.zeta.auth.credentialsWorkflowOptions.credentialsWorkflowLogin : false;
     }
 
@@ -218,6 +225,7 @@ export class AuthLoginComponent {
 
     openPrivacyLink() {
         if (this.privacyLinkDefined) {
+            // @ts-expect-error(TODO:)
             window.open(this.configService.config.zeta.getPrivacyLink(this.i18n.language), '_blank').focus();
         } else {
             console.log('PrivacyLink is not Defined');
@@ -229,6 +237,7 @@ export class AuthLoginComponent {
         this.authService.fetchSmartCardInfo().pipe(
             filter(info => !!info)
         ).subscribe(info => {
+            // @ts-expect-error(TODO:)
             this.smartCardTabItem.data.username = info.username || '';
             const externalDomains = (info.externaldomains || []).filter(domain => !!domain);
             const domainNames = externalDomains.length > 0
@@ -243,8 +252,11 @@ export class AuthLoginComponent {
             const roles = (domainFromResponse?.roles || []).filter(role => !!role);
 
             if (roles.length === 0) {
+                // @ts-expect-error(TODO:)
                 this.smartCardTabItem.data.selectedRole = undefined;
+            // @ts-expect-error(TODO:)
             } else if (!this.smartCardTabItem.data.selectedRole || !roles.includes(this.smartCardTabItem.data.selectedRole)) {
+                // @ts-expect-error(TODO:)
                 this.smartCardTabItem.data.selectedRole = roles[0];
             }
             this.smartCardRoleDataWrapper.values = roles.map(role => XcOptionItemString(role));
@@ -252,18 +264,21 @@ export class AuthLoginComponent {
     }
 
     workflowInfo() {
+        // @ts-expect-error(TODO:)
         this.workflowDomain = this.configService.config.zeta.auth?.credentialsWorkflowOptions?.credentialsWorkflowDomain;
     }
 
 
     defaultErrorHandler(): Observable<void> {
-        return this.dialogService.info(this.i18n.translate('zeta.auth-login.error'), this.i18n.translate('zeta.auth-login.authentication-failed')).afterDismiss();
+        return this.dialogService.info(this.i18n.translateInstant('zeta.auth-login.error'), this.i18n.translateInstant('zeta.auth-login.authentication-failed')).afterDismiss();
     }
 
 
     smartCardLogin(force = false) {
         this.pending = true;
+        // @ts-expect-error(TODO:)
         const forcedLogin = force || !!(this.configService.config.zeta.auth && this.configService.config.zeta.auth.useTheForcedLogin);
+        // @ts-expect-error(TODO:)
         this.authService.smartCardLogin(this.smartCardDomain, forcedLogin, this.smartCardTabItem.data.selectedRole).pipe(
             catchError(error => {
                 /**
@@ -276,8 +291,9 @@ export class AuthLoginComponent {
                     const errorCode = filterError.error.error ? filterError.error.error.errorCode : (filterError.error as any).errorCode;
                     if (errorCode === H5FilterErrorCodes.SESSION_EXISTS) {
                         this.dialogService.confirm(
-                            this.i18n.translate('zeta.auth-login.error-header'),
-                            this.i18n.translate('zeta.auth-login.error-message', <I18nParam>{ key: '$0', value: this.smartCardTabItem.data.username })
+                            this.i18n.translateInstant('zeta.auth-login.error-header'),
+                            // @ts-expect-error(TODO:)
+                            this.i18n.translateInstant('zeta.auth-login.error-message', { key: '$0', value: this.smartCardTabItem.data.username })
                         ).afterDismissResult(true).subscribe(() =>
                             this.smartCardLogin(true)
                         );
@@ -293,7 +309,9 @@ export class AuthLoginComponent {
 
     credentialsLogin(force = false) {
         this.pending = true;
+        // @ts-expect-error(TODO:)
         const forcedLogin = force || !!(this.configService.config.zeta.auth && this.configService.config.zeta.auth.useTheForcedLogin);
+        // @ts-expect-error(TODO:)
         this.authService.login(this.credentialsTabItem.data.username, this.credentialsTabItem.data.password, forcedLogin).pipe(
             catchError(loginError => {
                 // FIXME: Use Error-Datatype (ZETA-6)
@@ -302,8 +320,9 @@ export class AuthLoginComponent {
                     const errorCode = filterError.error.error ? filterError.error.error.errorCode : (filterError.error as any).errorCode;
                     if (errorCode === H5FilterErrorCodes.SESSION_EXISTS) {
                         this.dialogService.confirm(
-                            this.i18n.translate('zeta.auth-login.duplicate-session-header'),
-                            this.i18n.translate('zeta.auth-login.duplicate-session-message', <I18nParam>{ key: '$username', value: this.credentialsTabItem.data.username })
+                            this.i18n.translateInstant('zeta.auth-login.duplicate-session-header'),
+                            // @ts-expect-error(TODO:)
+                            this.i18n.translateInstant('zeta.auth-login.duplicate-session-message', { key: '$username', value: this.credentialsTabItem.data.username })
                         ).afterDismissResult(true).subscribe(() =>
                             // login again with force
                             this.credentialsLogin(true)
@@ -319,7 +338,9 @@ export class AuthLoginComponent {
 
     workflowLogin(force = false) {
         this.pending = true;
+        // @ts-expect-error(TODO:)
         const forcedLogin = force || !!(this.configService.config.zeta.auth && this.configService.config.zeta.auth.useTheForcedLogin);
+        // @ts-expect-error(TODO:)
         this.authService.workflowLogin(this.workflowTabItem.data.username, this.workflowTabItem.data.password, this.workflowDomain, forcedLogin).pipe(
             catchError(loginError => {
                 // FIXME: Use Error-Datatype (ZETA-6)
@@ -328,8 +349,9 @@ export class AuthLoginComponent {
                     const errorCode = filterError.error.error ? filterError.error.error.errorCode : (filterError.error as any).errorCode;
                     if (errorCode === H5FilterErrorCodes.SESSION_EXISTS) {
                         this.dialogService.confirm(
-                            this.i18n.translate('zeta.auth-login.duplicate-session-header'),
-                            this.i18n.translate('zeta.auth-login.duplicate-session-message', <I18nParam>{ key: '$username', value: this.workflowTabItem.data.username })
+                            this.i18n.translateInstant('zeta.auth-login.duplicate-session-header'),
+                            // @ts-expect-error(TODO:)
+                            this.i18n.translateInstant('zeta.auth-login.duplicate-session-message', { key: '$username', value: this.workflowTabItem.data.username })
                         ).afterDismissResult(true).subscribe(() =>
                             // login again with force
                             this.workflowLogin(true)

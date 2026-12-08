@@ -15,7 +15,7 @@
  * limitations under the License.
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, NavigationEnd, Router, RouterState } from '@angular/router';
 
@@ -23,6 +23,7 @@ import { filter, map } from 'rxjs/operators';
 
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     template: ''
 })
 export class AppTitleComponent implements OnInit {
@@ -53,6 +54,7 @@ export class AppTitleComponent implements OnInit {
         const data = [];
         if (parent) {
             if (parent.snapshot.data?.title) {
+                // @ts-expect-error(TODO:)
                 data.push(parent.snapshot.data.title);
             }
             if (state) {

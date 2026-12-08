@@ -15,7 +15,7 @@
  * limitations under the License.
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
-import { Component, HostBinding, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostBinding, inject } from '@angular/core';
 
 import { XcDialogService } from '../xc-dialog/xc-dialog.service';
 import { XcStatusBarDialogComponent } from './xc-status-bar-dialog.component';
@@ -24,6 +24,7 @@ import { XcIconButtonComponent } from '../xc-button/xc-icon-button.component';
 
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'xc-status-bar',
     templateUrl: './xc-status-bar.component.html',
     styleUrls: ['./xc-status-bar.component.scss'],
@@ -38,8 +39,10 @@ export class XcStatusBarComponent {
     private timeout: any;
 
     @HostBinding('attr.flashing')
+    // @ts-expect-error(TODO:)
     type: XcStatusBarEntryType;
 
+    // @ts-expect-error(TODO:)
     message: string;
     collapsed = true;
 
@@ -67,6 +70,7 @@ export class XcStatusBarComponent {
             this.collapsed = true;
             this.timeout = setTimeout(() => {
                 this.timeout = undefined;
+                // @ts-expect-error(TODO:)
                 this.message = undefined;
             }, 600);
         }, 5000);

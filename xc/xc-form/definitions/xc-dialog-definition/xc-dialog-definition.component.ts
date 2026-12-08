@@ -15,7 +15,7 @@
  * limitations under the License.
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
-import { Component, inject, Injector } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, Injector } from '@angular/core';
 
 import { ApiService, StartOrderOptionsBuilder, Xo, XoManagedFileID, XoXPRCRuntimeContext, XoXPRCRuntimeContextFromRuntimeContext } from '@zeta/api';
 import { pack } from '@zeta/base';
@@ -36,11 +36,13 @@ import { ConfigService } from '@zeta/api/config.service';
 
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     templateUrl: './xc-dialog-definition.component.html',
     styleUrls: ['./xc-dialog-definition.component.scss'],
     imports: [XcDialogWrapperComponent, XcFormDirective, XcI18nContextDirective, XcI18nTranslateDirective, XcDefinitionProxyComponent, XcButtonComponent]
 })
 export class XcDialogDefinitionComponent extends XcDialogComponent<Xo[], XoDefinitionBundle> implements XoDefinitionObserver {
+    // @ts-expect-error(TODO:)
     readonly injector: Injector;
     private readonly api = inject(ApiService);
     private readonly dialogs = inject(XcDialogService);
@@ -66,6 +68,7 @@ export class XcDialogDefinitionComponent extends XcDialogComponent<Xo[], XoDefin
         return this.api.startOrder(
             definitionWorkflowRTC.toRuntimeContext(),
             definitionWorkflowFQN,
+            // @ts-expect-error(TODO:)
             data, null,
             new StartOrderOptionsBuilder().withErrorMessage(true).options
         ).pipe(
@@ -78,7 +81,9 @@ export class XcDialogDefinitionComponent extends XcDialogComponent<Xo[], XoDefin
                 return true;
             }),
             map(result => <XoDefinitionBundle>{
+                // @ts-expect-error(TODO:)
                 definition: result.output[0],
+                // @ts-expect-error(TODO:)
                 data: result.output.slice(1)
             })
         );
@@ -91,6 +96,7 @@ export class XcDialogDefinitionComponent extends XcDialogComponent<Xo[], XoDefin
 
 
     getDefaultRTC(): XoXPRCRuntimeContext {
+        // @ts-expect-error(TODO:)
         return XoXPRCRuntimeContextFromRuntimeContext(this.configService.config.zeta.xo.runtimeContext);
     }
 
@@ -109,14 +115,17 @@ export class XcDialogDefinitionComponent extends XcDialogComponent<Xo[], XoDefin
         }
 
         const rtc = (definition.serviceRTC ? definition.serviceRTC : this.getDefaultRTC()).toRuntimeContext();
+        // @ts-expect-error(TODO:)
         return preStartorder.pipe(
             switchMap(() =>
+                // @ts-expect-error(TODO:)
                 this.api.startOrder(rtc, definition.serviceFQN, input, null,
                     new StartOrderOptionsBuilder().withErrorMessage(true).async(!definition.synchronously).options)
             ),
             filter(result => {
                 if (!result || result.errorMessage) {
                     if (definition.showResult) {
+                        // @ts-expect-error(TODO:)
                         this.dialogs.error(result.errorMessage);
                     }
                     return false;

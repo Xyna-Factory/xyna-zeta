@@ -17,7 +17,7 @@
  */
 import { ComponentType } from '@angular/cdk/portal';
 import { NgComponentOutlet } from '@angular/common';
-import { Component, ComponentRef, Injector, Input, QueryList, ViewChildren, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ComponentRef, Injector, QueryList, ViewChildren, inject, input } from '@angular/core';
 
 import { Subject } from 'rxjs';
 
@@ -26,6 +26,7 @@ import { XC_RICH_LIST_ITEM_DATA, XcRichListInterface, XcRichListItem, XcRichList
 
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'xc-rich-list',
     templateUrl: './xc-rich-list.component.html',
     styleUrls: ['./xc-rich-list.component.scss'],
@@ -34,33 +35,37 @@ import { XC_RICH_LIST_ITEM_DATA, XcRichListInterface, XcRichListItem, XcRichList
 export class XcRichListComponent extends XcThemeableComponent implements XcRichListInterface {
     private readonly injector = inject(Injector);
 
+    // @ts-expect-error(TODO:)
     private _componentOutlets: QueryList<NgComponentOutlet>;
     private readonly _componentInjectors = new Map<XcRichListItem, Injector>();
     private readonly _componentSubjects = new Map<XcRichListItem, Subject<XcRichListItemComponent>>();
 
-    @Input('xc-rich-list-items')
-    items = new Array<XcRichListItem>();
+    readonly items = input(new Array<XcRichListItem>(), { alias: 'xc-rich-list-items' });
 
 
     private _getComponentInstance(item: XcRichListItem): XcRichListItemComponent | null {
-        const idx = this.items.indexOf(item);
+        const idx = this.items().indexOf(item);
         if (idx >= 0 && idx < this.componentOutlets.length) {
             const componentOutlet = this.componentOutlets.toArray()[idx];
             // necessary private access
-             
-            const componentRef = componentOutlet['_componentRef'] as ComponentRef<XcRichListItemComponent>;
+
+            // @ts-expect-error(TODO:)
+            const componentRef = componentOutlet._componentRef as ComponentRef<XcRichListItemComponent>;
             return componentRef.instance;
         }
         return null;
     }
 
 
+    // TODO: Skipped for migration because:
+    //  Accessor queries cannot be migrated as they are too complex.
     @ViewChildren(NgComponentOutlet)
     set componentOutlets(value: QueryList<NgComponentOutlet>) {
         const completeItems = new Array<XcRichListItem>();
         let instance: XcRichListItemComponent;
         this._componentOutlets = value;
         this._componentSubjects.forEach((subject, item) => {
+            // @ts-expect-error(TODO:)
             if ((instance = this._getComponentInstance(item))) {
                 // notify getComponentInstance() observers
                 subject.next(instance);
@@ -85,6 +90,7 @@ export class XcRichListComponent extends XcThemeableComponent implements XcRichL
 
 
     getComponentInjector(item: XcRichListItem): Injector {
+        // @ts-expect-error(TODO:)
         return this._componentInjectors.get(item) || this._componentInjectors.set(
             item, Injector.create({
                 providers: [
@@ -107,7 +113,7 @@ export class XcRichListComponent extends XcThemeableComponent implements XcRichL
             this._componentSubjects.delete(item);
         }
         // remove from items array
-        const index = this.items.indexOf(item);
-        this.items.splice(index, 1);
+        const index = this.items().indexOf(item);
+        this.items().splice(index, 1);
     }
 }

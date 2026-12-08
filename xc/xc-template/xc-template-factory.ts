@@ -15,6 +15,8 @@
  * limitations under the License.
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
+import { signal } from '@angular/core';
+
 import { Xo, XoStructureField } from '../../api';
 import { defineAccessorProperty } from '../../base';
 import { XcIdentityDataWrapper, XcStringFloatDataWrapper, XcStringIntegerDataWrapper } from '../shared/xc-data-wrapper';
@@ -30,7 +32,7 @@ export class XcTemplateFactory {
     static readonly PLACEHOLDER_FALSE = 'false';
 
 
-    static createTemplates(field: XoStructureField, instance: Xo, readonly = false, autocompleteValuesChange?: () => void): XcTemplate[] {
+    static createTemplates(field: XoStructureField, instance: Xo, readonly = false, autocompleteValuesChange?: () => void, booleanAsDropdown = false): XcTemplate[] {
         const create = (getter: () => any, setter: (value: any) => void, nullable: boolean): XcTemplate[] => {
             const templates: XcTemplate[] = [];
 
@@ -45,39 +47,49 @@ export class XcTemplateFactory {
             // is field enumerated?
             if (enumeratedDataWrapper) {
                 templates.push(new XcFormAutocompleteTemplate(enumeratedDataWrapper));
+            // @ts-expect-error(TODO:)
             } else if (field.typeFqn.boolLike) {
                 // --< BOOLEAN >--
                 const autocompleteDataWrapper = new XcAutocompleteDataWrapper(
                     getter,
                     setter,
-                    [{name: false.toString(), value: false}, {name: true.toString(), value: true}],
+                    [{name: signal(false.toString()), value: false}, {name: signal(true.toString()), value: true}],
                     nullable
                 );
-                // create checkbox template
-                const checkboxTemplate = new XcCheckboxTemplate(new XcIdentityDataWrapper(
-                    getter,
-                    value => {
-                        setter(value);
-                        // update datawrapper, since it can't recognize underlying model changes
-                        autocompleteDataWrapper.update();
+                if (booleanAsDropdown) {
+                    const autocomplete = new XcFormAutocompleteTemplate(autocompleteDataWrapper);
+                    autocomplete.asDropdown = true;
+                    templates.push(autocomplete);
+                } else {
+                    // create checkbox template
+                    const checkboxTemplate = new XcCheckboxTemplate(new XcIdentityDataWrapper(
+                        getter,
+                        value => {
+                            setter(value);
+                            // update datawrapper, since it can't recognize underlying model changes
+                            autocompleteDataWrapper.update();
+                        }
+                    ));
+                    // specify indeterminate accessor for checkbox template
+                    if (nullable) {
+                        defineAccessorProperty<XcCheckboxTemplate, boolean>(
+                            checkboxTemplate,
+                            'indeterminate',
+                            () => getter() == null
+                        );
                     }
-                ));
-                // specify indeterminate accessor for checkbox template
-                if (nullable) {
-                    defineAccessorProperty<XcCheckboxTemplate, boolean>(
-                        checkboxTemplate,
-                        'indeterminate',
-                        () => getter() == null
-                    );
+                    templates.push(checkboxTemplate);
+                    templates.push(new XcFormAutocompleteTemplate(autocompleteDataWrapper));
                 }
-                templates.push(checkboxTemplate);
-                templates.push(new XcFormAutocompleteTemplate(autocompleteDataWrapper));
+            // @ts-expect-error(TODO:)
             } else if (field.typeFqn.stringLike) {
                 // --< STRING >--
                 templates.push(new XcFormInputTemplate(new XcIdentityDataWrapper(getter, setter)));
+            // @ts-expect-error(TODO:)
             } else if (field.typeFqn.intLike) {
                 // --< INTEGER, LONG >--
                 templates.push(new XcFormInputTemplate(new XcStringIntegerDataWrapper(getter, setter, nullable), [XcFormValidatorNumber('decimal')]));
+            // @ts-expect-error(TODO:)
             } else if (field.typeFqn.floatLike) {
                 // --< FLOAT, DOUBLE >--
                 templates.push(new XcFormInputTemplate(new XcStringFloatDataWrapper(getter, setter, nullable), [XcFormValidatorNumber('float')]));
@@ -95,9 +107,11 @@ export class XcTemplateFactory {
         readonly = false
     ): XcTemplate[] {
         // set nullable and placeholder
+        // @ts-expect-error(TODO:)
         const nullable = field.typeFqn.isNullablePrimitive();
         const placeholder = nullable
             ? XcTemplateFactory.PLACEHOLDER_NULL
+            // @ts-expect-error(TODO:)
             : field.typeFqn.isNumericPrimitive()
                 ? XcTemplateFactory.PLACEHOLDER_ZERO
                 : XcTemplateFactory.PLACEHOLDER_FALSE;
@@ -114,6 +128,7 @@ export class XcTemplateFactory {
         if (readonly) {
             const value = init();
             const text  = value != null
+                // @ts-expect-error(TODO:)
                 ? (field.typeFqn.stringLike ? '"' +  value + '"' : value)
                 : placeholder;
             return [text];
@@ -138,6 +153,7 @@ export class XcTemplateFactory {
                     template.suffix = 'nullify';
                 }
                 // set label
+                // @ts-expect-error(TODO:)
                 template.label = field.label;
             }
         });

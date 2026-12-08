@@ -15,7 +15,7 @@
  * limitations under the License.
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
-import { Component, Input, OnDestroy, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnDestroy, ViewChild } from '@angular/core';
 
 import { BehaviorSubject, Observable, Subject, Subscription } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -27,6 +27,7 @@ import { XcPlotDataSource } from './xc-plot-data-source';
 
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'xc-plot',
     templateUrl: './xc-plot.component.html',
     styleUrls: ['./xc-plot.component.scss'],
@@ -34,13 +35,18 @@ import { XcPlotDataSource } from './xc-plot-data-source';
 })
 export class XcPlotComponent implements OnDestroy, XcCanvasController, XcCanvasObserver {
 
+    // @ts-expect-error(TODO:)
     private _canvasComponent: XcCanvasComponent;
+    // @ts-expect-error(TODO:)
     private readonly dataSourceContainerChangeSubject = new BehaviorSubject<XcPlotDataSource[]>(null);
     private readonly initializedChangeSubject = new Subject<XcPlotController>();
+    // @ts-expect-error(TODO:)
     private initializedSubscription: Subscription;
 
     stepEveryXFrame = 0;
 
+    // TODO: Skipped for migration because:
+    //  Accessor queries cannot be migrated as they are too complex.
     @ViewChild(XcCanvasComponent, {static: true})
     set canvasComponent(value: XcCanvasComponent) {
         this._canvasComponent = value;
@@ -109,8 +115,10 @@ export class XcPlotComponent implements OnDestroy, XcCanvasController, XcCanvasO
         return this.initializedChangeSubject.asObservable();
     }
 
+    // @ts-expect-error(TODO:)
     controller: XcCartasianCoordinateSystemController;
 
+    // @ts-expect-error(TODO:)
     initialized: boolean;
 
     mouseEventsOption: XcCanvasMouseEventsOption = {

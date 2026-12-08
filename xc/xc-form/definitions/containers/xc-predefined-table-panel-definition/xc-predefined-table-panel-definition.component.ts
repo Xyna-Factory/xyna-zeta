@@ -15,24 +15,24 @@
  * limitations under the License.
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
-import { Component, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, Input, signal } from '@angular/core';
 
 import { Xo, XoArray, XoObject } from '../../../../../api';
 import { pack } from '../../../../../base';
-import { I18nService } from '../../../../../i18n';
+import { I18nService, XcI18nPipe, XcI18nTranslateDirective } from '../../../../../i18n';
+import { XcButtonComponent } from '../../../../xc-button/xc-button.component';
+import { XcIconButtonComponent } from '../../../../xc-button/xc-icon-button.component';
 import { XcLocalTableDataSource } from '../../../../xc-table/xc-local-table-data-source';
 import { TableCounts, XcTableColumn } from '../../../../xc-table/xc-table-data-source';
+import { XcTableComponent } from '../../../../xc-table/xc-table.component';
+import { XcFormGenericPanelComponent } from '../../shared/xc-form-generic-panel/xc-form-generic-panel.component';
 import { XoBaseDefinition, XoDefinition } from '../../xo/base-definition.model';
 import { XoPredefinedTablePanelDefinition } from '../../xo/containers.model';
 import { XcFormPanelDefinitionComponent } from '../xc-form-panel-definition/xc-form-panel-definition.component';
-import { XcFormGenericPanelComponent } from '../../shared/xc-form-generic-panel/xc-form-generic-panel.component';
-import { XcButtonComponent } from '../../../../xc-button/xc-button.component';
-import { XcI18nPipe, XcI18nTranslateDirective } from '../../../../../i18n';
-import { XcIconButtonComponent } from '../../../../xc-button/xc-icon-button.component';
-import { XcTableComponent } from '../../../../xc-table/xc-table.component';
 
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'xc-predefined-table-panel-definition',
     templateUrl: './xc-predefined-table-panel-definition.component.html',
     styleUrls: ['./xc-predefined-table-panel-definition.component.scss'],
@@ -42,8 +42,11 @@ export class XcPredefinedTablePanelDefinitionComponent extends XcFormPanelDefini
     private readonly i18n = inject(I18nService);
 
 
+    // @ts-expect-error(TODO:)
     dataSource: XcLocalTableDataSource;
+    // @ts-expect-error(TODO:)
     tableCounts: TableCounts;
+    // @ts-expect-error(TODO:)
     private detailsDefinition: XoDefinition;
 
 
@@ -63,7 +66,9 @@ export class XcPredefinedTablePanelDefinitionComponent extends XcFormPanelDefini
 
         // close details on refresh
         if (this.detailsDefinition && this.detailsDefinition.observer && this.tableDefinition.observer.closeDefinition) {
+            // @ts-expect-error(TODO:)
             this.detailsDefinition.observer.closeDefinition().subscribe();
+            // @ts-expect-error(TODO:)
             this.detailsDefinition = null;
         }
     }
@@ -81,7 +86,7 @@ export class XcPredefinedTablePanelDefinitionComponent extends XcFormPanelDefini
         this.dataSource.limit = 50;
         this.dataSource.localTableData = {
             rows: this.resolvedData.length > 0 && this.resolvedData[0] instanceof XoArray ? (<XoArray> this.resolvedData[0]).data : [],
-            columns: this.tableDefinition.columns.data.map(column => <XcTableColumn>{ name: column.name, path: column.path })
+            columns: this.tableDefinition.columns.data.map(column => ({ name: signal(column.name), path: column.path }))
         };
         this.dataSource.countChange.subscribe(counts => this.tableCounts = counts);
 

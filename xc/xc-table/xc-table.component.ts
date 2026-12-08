@@ -17,8 +17,8 @@
  */
 import { Subscription } from 'rxjs';
 
-import { NgClass } from '@angular/common';
-import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostBinding, inject, Input, OnDestroy, ViewChild } from '@angular/core';
+import { NgClass, NgTemplateOutlet } from '@angular/common';
+import { AfterContentInit, AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ContentChild, ElementRef, HostBinding, inject, Input, OnDestroy, OutputRefSubscription, Signal, signal, ViewChild } from '@angular/core';
 import { MatSort, MatSortHeader } from '@angular/material/sort';
 import { MatCell, MatCellDef, MatColumnDef, MatFooterCell, MatFooterCellDef, MatFooterRow, MatFooterRowDef, MatHeaderCell, MatHeaderCellDef, MatHeaderRow, MatHeaderRowDef, MatRow, MatRowDef, MatTable } from '@angular/material/table';
 
@@ -39,6 +39,7 @@ import { XcTemplateComponent } from '../xc-template/xc-template.component';
 import { XcTooltipDirective } from '../xc-tooltip/xc-tooltip.directive';
 import { xcTableTranslations_deDE } from './locale/xc-translations.de-DE';
 import { xcTableTranslations_enUS } from './locale/xc-translations.en-US';
+import { XcTableDetailDirective } from './xc-table-detail.directive';
 import { XcTableColumn, XcTableDataSource } from './xc-table-data-source';
 
 
@@ -47,9 +48,9 @@ import { XcTableColumn, XcTableDataSource } from './xc-table-data-source';
     templateUrl: './xc-table.component.html',
     styleUrls: ['./xc-table.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [MatTable, MatSort, MatColumnDef, MatHeaderCellDef, MatHeaderCell, XcProgressBarComponent, MatFooterCellDef, MatFooterCell, XcIconButtonComponent, MatSortHeader, XcTemplateComponent, MatCellDef, MatCell, NgClass, XcVarDirective, XcTooltipDirective, MatHeaderRowDef, MatHeaderRow, MatFooterRowDef, MatFooterRow, MatRowDef, MatRow]
+    imports: [MatTable, MatSort, MatColumnDef, MatHeaderCellDef, MatHeaderCell, XcProgressBarComponent, MatFooterCellDef, MatFooterCell, XcIconButtonComponent, MatSortHeader, XcTemplateComponent, MatCellDef, MatCell, NgClass, NgTemplateOutlet, XcVarDirective, XcTooltipDirective, MatHeaderRowDef, MatHeaderRow, MatFooterRowDef, MatFooterRow, MatRowDef, MatRow]
 })
-export class XcTableComponent implements AfterViewInit, OnDestroy {
+export class XcTableComponent implements AfterContentInit, AfterViewInit, OnDestroy {
     private readonly cdRef = inject(ChangeDetectorRef);
     private readonly elementRef = inject(ElementRef<HTMLElement>);
     private readonly _a11y = inject(A11yService);
@@ -64,27 +65,131 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
     private _cellSelect = false;
     private _lazyUpdate = false;
     private _visibleActions = false;
+    private _leadingActions = false;
+    // @ts-expect-error(TODO:)
     private _dataSource: XcTableDataSource<any>;
     private _dataSourceSubscriptions = new Array<Subscription>();
+    // @ts-expect-error(TODO:)
     private _matSort: MatSort;
+
+    /** Internal expand state when parent does not bind xc-table-detailexpanded */
+    private readonly internallyExpandedKeys = new Set<string>();
+
+    /** Opt-in under-row detail template. When absent, table behaviour is unchanged. */
+    @ContentChild(XcTableDetailDirective)
+    detailDirective: XcTableDetailDirective | undefined;
 
     private readonly filterTemplates = new Map<string, {
         template: XcFormTemplate<any, any>;
-        component?: XcFormBaseComponent
+        component?: XcFormBaseComponent;
     }>();
-    private readonly filterTemplateSubscriptions: Subscription[] = [];
+    private readonly filterTemplateSubscriptions: OutputRefSubscription[] = [];
 
+    // @ts-expect-error(TODO:)
     private tbody: HTMLTableSectionElement;
+    // @ts-expect-error(TODO:)
     private thead: HTMLTableSectionElement;
 
+    // @ts-expect-error(TODO:)
     private focusViaTabDetectionSubscription: Subscription;
+    private scrollPositionsBeforeTab: { element: HTMLElement; top: number; left: number }[] | null = null;
+    private tabFocusPending = false;
 
+    private clearTabScrollState() {
+        this.tabFocusPending = false;
+        this.scrollPositionsBeforeTab = null;
+    }
+
+    private getScrollableAncestors(from: HTMLElement): HTMLElement[] {
+        const ancestors: HTMLElement[] = [];
+        let element: HTMLElement | null = from;
+
+        while (element && element !== document.documentElement) {
+            const style = getComputedStyle(element);
+            const overflowY = style.overflowY;
+            const overflowX = style.overflowX;
+            const canScrollY = (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay')
+                && element.scrollHeight > element.clientHeight;
+            const canScrollX = (overflowX === 'auto' || overflowX === 'scroll' || overflowX === 'overlay')
+                && element.scrollWidth > element.clientWidth;
+
+            if (canScrollY || canScrollX) {
+                ancestors.push(element);
+            }
+            element = element.parentElement;
+        }
+
+        return ancestors;
+    }
+
+    private saveScrollPositions() {
+        this.scrollPositionsBeforeTab = this.getScrollableAncestors(this.elementRef.nativeElement).map(element => ({
+            element,
+            top: element.scrollTop,
+            left: element.scrollLeft
+        }));
+    }
+
+    private restoreScrollPositions() {
+        if (!this.scrollPositionsBeforeTab) {
+            return;
+        }
+        for (const position of this.scrollPositionsBeforeTab) {
+            position.element.scrollTop = position.top;
+            position.element.scrollLeft = position.left;
+        }
+    }
+
+    private readonly onDocumentKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'Tab') {
+            this.saveScrollPositions();
+            this.tabFocusPending = true;
+        } else if (event.key !== 'Shift') {
+            this.clearTabScrollState();
+        }
+    };
+
+    private readonly onDocumentMouseDown = () => {
+        this.clearTabScrollState();
+    };
+
+    private readonly onTableFocusIn = (event: FocusEvent) => {
+        if (event.target === this.tbody) {
+            if (this.tabFocusPending && this.scrollPositionsBeforeTab) {
+                const snapshot = this.scrollPositionsBeforeTab;
+                this.restoreScrollPositions();
+                requestAnimationFrame(() => {
+                    for (const position of snapshot) {
+                        position.element.scrollTop = position.top;
+                        position.element.scrollLeft = position.left;
+                    }
+                });
+            }
+            return;
+        }
+
+        const target = event.target as HTMLElement;
+        const rowEl = target.closest('tr');
+        if (rowEl && this.tbody?.contains(rowEl)) {
+            requestAnimationFrame(() => this.focusRowElement(rowEl));
+        }
+
+        this.clearTabScrollState();
+    };
 
     constructor() {
         const _i18n = this._i18n;
 
         _i18n.setTranslations(LocaleService.EN_US, xcTableTranslations_enUS);
         _i18n.setTranslations(LocaleService.DE_DE, xcTableTranslations_deDE);
+    }
+
+
+    ngAfterContentInit() {
+        // Detail template ContentChild is available here — refresh view if under-row detail is opted in
+        if (this.hasDetailTemplate) {
+            this.cdRef.markForCheck();
+        }
     }
 
 
@@ -98,30 +203,43 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
         // make table body focusable and set key listener
         const xcTable: HTMLElement = this.elementRef.nativeElement;
         const table = xcTable.querySelector('table');
+        // @ts-expect-error(TODO:)
         table.setAttribute('role', 'table');
+        // @ts-expect-error(TODO:)
         this.thead = xcTable.querySelector('thead');
+        // @ts-expect-error(TODO:)
         this.tbody = xcTable.querySelector('tbody');
         this.tbody.setAttribute('tabindex', '0');
         this.tbody.onkeydown = this.keyDown.bind(this);
 
+        document.addEventListener('keydown', this.onDocumentKeyDown, true);
+        document.addEventListener('mousedown', this.onDocumentMouseDown, true);
+        this.elementRef.nativeElement.addEventListener('focusin', this.onTableFocusIn, true);
 
         this.focusViaTabDetectionSubscription = this._a11y.emitElementFocusStateChange(this.tbody).subscribe(state => {
             if (state.type === 'focus' && state.achieved === 'keyboard') {
+                const tabIntoTable = this.tabFocusPending;
+
+                if (tabIntoTable) {
+                    this.restoreScrollPositions();
+                }
+
                 let row = this.getFocusedRow();
                 let rowEl = this.getFocusedRowElement();
-                const rowFound = row && rowEl;
 
-                if (!rowFound && this.tbody) {
+                if ((!row || !rowEl) && this.tbody) {
                     // focus the first row
                     row = this.dataSource.rows[0];
+                    // @ts-expect-error(TODO:)
                     rowEl = this.tbody.querySelector('tr');
 
                     if (row && rowEl) {
                         this.focusRow(row);
-                        this.focusRowElement(rowEl);
                         this.cdRef.detectChanges();
                     }
                 }
+
+                this.clearTabScrollState();
             }
         });
     }
@@ -129,6 +247,9 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
 
     ngOnDestroy(): void {
         this.unsubscribeDataSource();
+        document.removeEventListener('keydown', this.onDocumentKeyDown, true);
+        document.removeEventListener('mousedown', this.onDocumentMouseDown, true);
+        this.elementRef.nativeElement.removeEventListener('focusin', this.onTableFocusIn, true);
 
         if (this.focusViaTabDetectionSubscription) {
             this.focusViaTabDetectionSubscription.unsubscribe();
@@ -204,6 +325,7 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
     set dataSource(value: XcTableDataSource<any>) {
         this.unsubscribeDataSource();
         this.filterTemplates.clear();
+        this.internallyExpandedKeys.clear();
         this._dataSource = value;
         if (this.dataSource) {
             // subscribe to sort changes
@@ -232,7 +354,7 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
     }
 
 
-    @Input({alias: 'xc-table-allowsort', transform: coerceBoolean})
+    @Input({ alias: 'xc-table-allowsort', transform: coerceBoolean })
     set allowSort(value: boolean) {
         this._allowSort = value;
     }
@@ -243,7 +365,7 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
     }
 
 
-    @Input({alias: 'xc-table-allowfilter', transform: coerceBoolean})
+    @Input({ alias: 'xc-table-allowfilter', transform: coerceBoolean })
     set allowFilter(value: boolean) {
         this._allowFilter = value;
     }
@@ -254,7 +376,7 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
     }
 
 
-    @Input({alias: 'xc-table-allowactivate', transform: coerceBoolean})
+    @Input({ alias: 'xc-table-allowactivate', transform: coerceBoolean })
     set allowActivate(value: boolean) {
         this._allowActivate = value;
     }
@@ -266,7 +388,7 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
 
 
     @HostBinding('class.allowselect')
-    @Input({alias: 'xc-table-allowselect', transform: coerceBoolean})
+    @Input({ alias: 'xc-table-allowselect', transform: coerceBoolean })
     set allowSelect(value: boolean) {
         this._allowSelect = value;
     }
@@ -277,7 +399,7 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
     }
 
 
-    @Input({alias: 'xc-table-multiselect', transform: coerceBoolean})
+    @Input({ alias: 'xc-table-multiselect', transform: coerceBoolean })
     set multiSelect(value: boolean) {
         this._multiSelect = value;
     }
@@ -289,7 +411,7 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
 
 
     @HostBinding('class.cellselect')
-    @Input({alias: 'xc-table-cellselect', transform: coerceBoolean})
+    @Input({ alias: 'xc-table-cellselect', transform: coerceBoolean })
     set cellSelect(value: boolean) {
         this._cellSelect = value;
     }
@@ -300,7 +422,7 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
     }
 
 
-    @Input({alias: 'xc-table-lazyupdate', transform: coerceBoolean})
+    @Input({ alias: 'xc-table-lazyupdate', transform: coerceBoolean })
     set lazyUpdate(value: boolean) {
         this._lazyUpdate = value;
     }
@@ -311,7 +433,7 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
     }
 
 
-    @Input({alias: 'xc-table-visibleactions', transform: coerceBoolean})
+    @Input({ alias: 'xc-table-visibleactions', transform: coerceBoolean })
     set visibleActions(value: boolean) {
         this._visibleActions = value;
     }
@@ -322,6 +444,88 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
     }
 
 
+    /** Render row actions in a leading Actions column (default: false). */
+    @Input({alias: 'xc-table-leading-actions', transform: coerceBoolean})
+    set leadingActions(value: boolean) {
+        this._leadingActions = value;
+    }
+
+
+    get leadingActions(): boolean {
+        return this._leadingActions;
+    }
+
+
+    /**
+     * Optional predicate controlling which rows show their under-row detail.
+     * When omitted and a detail template is present, xc-table manages expand state internally.
+     */
+    @Input('xc-table-detailexpanded')
+    detailExpanded?: (row: any) => boolean;
+
+
+    /**
+     * Optional id for the detail <tr> (e.g. for scroll-into-view after expand).
+     */
+    @Input('xc-table-detailrowid')
+    detailRowId?: (row: any) => string;
+
+
+    get hasDetailTemplate(): boolean {
+        return !!this.detailDirective?.templateRef;
+    }
+
+
+    isDetailExpanded(row: any): boolean {
+        if (!this.hasDetailTemplate) {
+            return false;
+        }
+        if (this.detailExpanded) {
+            return this.detailExpanded(row);
+        }
+        return this.internallyExpandedKeys.has(this.getDetailExpandKey(row));
+    }
+
+
+    /**
+     * Toggle under-row detail for a row. Prefer binding xc-table-detailexpanded for external control;
+     * this updates internal state when that input is not set.
+     */
+    toggleDetail(row: any) {
+        if (!this.hasDetailTemplate) {
+            return;
+        }
+        if (this.detailExpanded) {
+            // Parent owns expand state — callers should update it (e.g. via actionElements)
+            this.cdRef.markForCheck();
+            return;
+        }
+        const key = this.getDetailExpandKey(row);
+        if (this.internallyExpandedKeys.has(key)) {
+            this.internallyExpandedKeys.delete(key);
+        } else {
+            this.internallyExpandedKeys.add(key);
+        }
+        this.cdRef.markForCheck();
+    }
+
+
+    getDetailRowId(row: any): string | null {
+        if (!this.detailRowId) {
+            return null;
+        }
+        return this.detailRowId(row) || null;
+    }
+
+
+    private getDetailExpandKey(row: any): string {
+        if (row && typeof row.uniqueKey === 'string' && row.uniqueKey) {
+            return row.uniqueKey;
+        }
+        return String(this.getRowIndex(row));
+    }
+
+
     @HostBinding('class.refreshing')
     get refreshing(): boolean {
         return this.dataSource && this.dataSource.refreshing;
@@ -329,9 +533,13 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
 
 
     get columns(): XcTableColumn[] {
-        return this.dataSource
-            ? this.dataSource.columns
-            : [];
+        if (!this.dataSource) {
+            return [];
+        }
+        if (!this.leadingActions) {
+            return this.dataSource.columns;
+        }
+        return [this.getLeadingActionColumn(), ...this.dataSource.columns];
     }
 
 
@@ -346,7 +554,23 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
 
 
     get columnNames(): string[] {
-        return this.columns.map(column => column.name);
+        return this.columns.map(column => this.resolveDynamicString(column.name));
+    }
+
+
+    private get actionColumnPath(): string {
+        return '__leading_actions__';
+    }
+
+
+    getLeadingActionColumn(): XcTableColumn {
+        return {
+            path: this.actionColumnPath,
+            name: signal('xcTable.actionsColumnHeader'),
+            disableSort: true,
+            disableFilter: true,
+            shrink: true
+        };
     }
 
 
@@ -361,19 +585,34 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
 
 
     getAriaSortForColumn(column: XcTableColumn): string {
-        if(this.dataSource.getSortPath() ===  column.path) {
+        if (this.dataSource.getSortPath() === column.path) {
             const sortDirection = this.dataSource.getSortDirection();
             return XcSortDirectionToLabel(sortDirection);
         }
+        // @ts-expect-error(TODO:)
         return null;
     }
 
 
     getColumnFilterAriaLabel(name: string): string {
-        return this.i18n.translate('Input field for filtering of $0', {
+        return this.i18n.translateInstant('Input field for filtering of $0', {
             key: '$0',
-            value: this.i18n.translate(name || 'this column')
+            value: this.i18n.translateInstant(name || 'this column')
         });
+    }
+
+    getColumnLabel(column: XcTableColumn): string {
+        if (this.leadingActions && column.path === this.actionColumnPath) {
+            return this._i18n.translateSignal('xcTable.actionsColumnHeader')();
+        }
+        const name = this.resolveDynamicString(column.name) || '';
+        return this.translateLabels ? this.i18n.translateSignal(name)() : name;
+    }
+
+    protected resolveDynamicString(value?: Signal<string> | string): string {
+        return typeof value === 'function'
+            ? value()
+            : value ?? '';
     }
 
 
@@ -390,32 +629,42 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
             let filter = this.filterTemplates.get(path);
             // create new template
             if (!filter) {
-                filter = {template: undefined};
+                // @ts-expect-error(TODO:)
+                filter = { template: undefined };
                 const filterEnum = this.dataSource.filterEnums.get(path);
                 if (filterEnum) {
                     // autocomplete template
+                    // @ts-expect-error(TODO:)
                     filter.template = new XcFormAutocompleteTemplate(new XcAutocompleteDataWrapper(
                         () => this.dataSource.getFilter(path),
                         (value: any) => this.dataSource.setFilter(path, value),
                         filterEnum
                     ));
+                    // @ts-expect-error(TODO:)
                     if (filter.template instanceof XcFormAutocompleteTemplate) {
                         if (this.dataSource.filterEnumsAsInput.has(path)) {
+                            // @ts-expect-error(TODO:)
                             filter.template.asInput = true;
+                            // @ts-expect-error(TODO:)
                             filter.template.suffix = 'clear';
                         } else if (this.dataSource.filterEnumsAsMultiselect.has(path) || column.filterMultiselect) {
+                            // @ts-expect-error(TODO:)
                             filter.template.asDropdown = true;
+                            // @ts-expect-error(TODO:)
                             filter.template.asMultiselect = true;
+                            // @ts-expect-error(TODO:)
                             filter.template.multiSelectCallback = (value: string) => {
                                 this.dataSource.setFilter(path, value);
                                 this.dataSource.applyFilters();
                             };
                         } else {
+                            // @ts-expect-error(TODO:)
                             filter.template.asDropdown = true;
                         }
                     }
                 } else {
                     // forminput template
+                    // @ts-expect-error(TODO:)
                     filter.template = new XcFormInputTemplate(
                         new XcIdentityDataWrapper(
                             () => this.dataSource.getFilter(path),
@@ -423,10 +672,15 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
                         )
                     );
                 }
+                // @ts-expect-error(TODO:)
                 filter.template.disabled = column.disableFilter;
+                // @ts-expect-error(TODO:)
                 filter.template.compact = true;
-                filter.template.tooltip = column.filterTooltip;
+                // @ts-expect-error(TODO:)
+                filter.template.tooltip = this.resolveDynamicString(column.filterTooltip);
+                // @ts-expect-error(TODO:)
                 filter.template.callback = component => {
+                    // @ts-expect-error(TODO:)
                     filter.component = component;
                     // set value and option of component because the datawrapper resets unknown options when autocomplete is used as input
                     if (component instanceof XcFormAutocompleteComponent && this.dataSource.filterEnumsAsInput.has(path)) {
@@ -434,6 +688,7 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
                         component.option = XcOptionItemString(component.value);
                     }
                     this.filterTemplateSubscriptions.push(
+                        // @ts-expect-error(TODO:)
                         filter.component.valueKeydown.subscribe((event: KeyboardEvent) => {
                             if (event.key === 'Enter') {
                                 this.dataSource.applyFilters();
@@ -441,24 +696,37 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
                         })
                     );
                 };
+                // @ts-expect-error(TODO:)
                 this.filterTemplates.set(path, filter);
             }
             // return template
+            // @ts-expect-error(TODO:)
             return filter.template;
         }
     }
 
 
     getCellData(row: any, path: string): XcTemplate[] | any {
+        if (this.leadingActions && path === this.actionColumnPath) {
+            return '';
+        }
         return this.dataSource
             ? this.dataSource.resolve(row, path)
             : undefined;
     }
 
 
+    resolveCellValue(value: XcTemplate[] | any): any {
+        return typeof value === 'function'
+            ? value()
+            : value;
+    }
+
+
     getCellStyles(row: any, path: string): string[] {
         return this.dataSource && this.dataSource.stylesFunction
             ? this.dataSource.stylesFunction(row, path)
+            // @ts-expect-error(TODO:)
             : undefined;
     }
 
@@ -476,13 +744,25 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
         const row = this.getFocusedRow();
         const rowEl = this.getFocusedRowElement();
         if (event.key === 'ArrowUp' || event.key === 'Up') {
+            const wrapped = this.getRowIndex(row) === 0;
             this.focusRow(this.getPrevRow(row));
-            this.focusRowElement(this.getPrevRowElement(rowEl));
+            this.cdRef.detectChanges();
+            if (wrapped) {
+                this.scrollToBottom();
+            } else {
+                this.focusRowElement(this.getPrevRowElement(rowEl));
+            }
             event.preventDefault();
         }
         if (event.key === 'ArrowDown' || event.key === 'Down') {
+            const wrapped = this.getRowIndex(row) === this.dataSource.rows.length - 1;
             this.focusRow(this.getNextRow(row));
-            this.focusRowElement(this.getNextRowElement(rowEl));
+            this.cdRef.detectChanges();
+            if (wrapped) {
+                this.scrollToTop();
+            } else {
+                this.focusRowElement(this.getNextRowElement(rowEl));
+            }
             event.preventDefault();
         }
         if (event.key === 'Enter' || event.key === ' ') {
@@ -504,6 +784,14 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
         }
     }
 
+    private scrollToTop() {
+        this.elementRef.nativeElement.scrollTop = 0;
+    }
+
+    private scrollToBottom() {
+        const parent = this.elementRef.nativeElement;
+        parent.scrollTop = parent.scrollHeight;
+    }
 
     getRowIndex(row: any): number {
         return this.dataSource
@@ -524,6 +812,7 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
 
 
     getPrevRowElement(row: HTMLTableRowElement): HTMLTableRowElement {
+        // @ts-expect-error(TODO:)
         return row ? (row.previousElementSibling || row.parentElement.children[row.parentElement.children.length - 1]) as HTMLTableRowElement : null;
     }
 
@@ -540,10 +829,12 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
 
 
     getNextRowElement(row: HTMLTableRowElement): HTMLTableRowElement {
+        // @ts-expect-error(TODO:)
         return row ? (row.nextElementSibling || row.parentElement.children[0]) as HTMLTableRowElement : null;
     }
 
 
+    // @ts-expect-error(TODO:)
     getSelectedRows(): any[] {
         if (this.dataSource) {
             return this.dataSource.selectionModel.selection;
@@ -561,8 +852,10 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
     getFocusedRowElement(): HTMLTableRowElement {
         let focusedRows: HTMLTableRowElement;
         if (this.tbody) {
+            // @ts-expect-error(TODO:)
             focusedRows = this.tbody.querySelector('tr.focused');
         }
+        // @ts-expect-error(TODO:)
         return focusedRows;
     }
 
@@ -581,22 +874,43 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
             // TODO - if a column.path resolves to XcTemplate it returns the template instead of a primitive
             // Possible Solution: If it resolves to XcTemplate, then it could call toString()
             // it's up to the developer that toString() returns a string with the essential information
-            const colTexts = this.columns.map<string>(column => this.i18n.translate(column.name) + ' : ' + row.resolve(column.path));
+            const colTexts = this.columns.map<string>(column => this.getColumnLabel(column) + ' : ' + this.resolveCellValue(row.resolve(column.path)));
             this._a11y.screenreaderSpeak(colTexts.join(', '), ScreenreaderPriority.Assertive);
         }
     }
 
+    private getVisibleHeaderBottomOffset(): number {
+        const parent = this.elementRef.nativeElement;
+        const parentRect = parent.getBoundingClientRect();
+        let visibleBottom = parentRect.top;
+
+        if (this.thead) {
+            for (const row of Array.from(this.thead.querySelectorAll('tr'))) {
+                const rect = row.getBoundingClientRect();
+                if (rect.bottom > parentRect.top && rect.top < parentRect.bottom) {
+                    visibleBottom = Math.max(visibleBottom, rect.bottom);
+                }
+            }
+        }
+
+        return Math.max(0, visibleBottom - parentRect.top);
+    }
+
+
 
     focusRowElement(element: HTMLTableRowElement) {
         const parent = this.elementRef.nativeElement;
-        const topOffset = this.thead.getBoundingClientRect().height;
-        const e = element.getBoundingClientRect();
-        const p = parent.getBoundingClientRect();
-        if (e.top < p.top + topOffset) {
-            parent.scrollTop -= p.top - e.top + topOffset + 1;
-        }
-        if (e.bottom > p.bottom) {
-            parent.scrollTop += e.bottom - p.bottom + 1;
+        const topOffset = this.getVisibleHeaderBottomOffset();
+
+        const elementTop = element.offsetTop;
+        const elementBottom = elementTop + element.offsetHeight;
+        const viewTop = parent.scrollTop + topOffset;
+        const viewBottom = parent.scrollTop + parent.clientHeight;
+
+        if (elementTop < viewTop) {
+            parent.scrollTop = elementTop - topOffset;
+        } else if (elementBottom > viewBottom) {
+            parent.scrollTop = elementBottom - parent.clientHeight;
         }
     }
 
@@ -685,7 +999,7 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
         const requestErrorMessage = this.dataSource?.requestErrorMessage;
 
         if (requestErrorMessage) {
-            return this.i18n.translate(requestErrorMessage);
+            return this.i18n.translateSignal(requestErrorMessage)();
         }
 
         let dataError = 'data';
@@ -701,6 +1015,6 @@ export class XcTableComponent implements AfterViewInit, OnDestroy {
         const requestState = this.dataSource && this.dataSource.limit === 0 ? 'requested' : 'available';
         const key = `no ${dataError} ${requestState}!`;
 
-        return this.i18n.translate(key);
+        return this.i18n.translateSignal(key)();
     }
 }

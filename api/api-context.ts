@@ -13,18 +13,9 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
- * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+ * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
-// Attributes
-export const ATTRIBUTE_LABEL = '_label';
-export const ATTRIBUTE_ARIALABEL = '_ariaLabel';
-export const ATTRIBUTE_ICONNAME = '_iconName';
-export const ATTRIBUTE_PLACEHOLDER = '_placeholder';
-export const ATTRIBUTE_ICONTOOLTIP = '_iconTooltip';
-export const ATTRIBUTE_TOOLTIP = '_tooltip';
-export const ATTRIBUTE_VALUE = '_value';
+import { HttpContextToken } from '@angular/common/http';
 
-export interface KeyTranslationPair {
-    key: string,
-    translated: string
-}
+
+export const SKIP_API_INTERCEPTOR = new HttpContextToken<boolean>(() => false);

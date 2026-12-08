@@ -15,7 +15,7 @@
  * limitations under the License.
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
-import { Directive, forwardRef, HostBinding, Input } from '@angular/core';
+import { Directive, forwardRef, HostBinding, Input, input } from '@angular/core';
 import { AbstractControl, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 
 import { coerceBoolean } from '../../../base';
@@ -36,11 +36,11 @@ function isEmptyInputValue(value: any): boolean {
 })
 export class XcFormValidatorsDirective extends XcFormValidatorBaseDirective {
     getValidatorFns(): ValidatorFn[] {
-        return this.validators;
+        // @ts-expect-error(TODO:)
+        return this.validators();
     }
 
-    @Input('xc-form-validators')
-    validators: ValidatorFn[];
+    readonly validators = input<ValidatorFn[]>(undefined, { alias: 'xc-form-validators' });
 }
 
 
@@ -67,11 +67,11 @@ export const XcFormValidatorMaxValue = (maxValue: number): ValidatorFn => Valida
 })
 export class XcFormValidatorMaxValueDirective extends XcFormValidatorBaseDirective {
     getValidatorFns(): ValidatorFn[] {
-        return [XcFormValidatorMaxValue(this.maxValue)];
+        // @ts-expect-error(TODO:)
+        return [XcFormValidatorMaxValue(this.maxValue())];
     }
 
-    @Input('xc-form-validator-maxvalue')
-    maxValue: number;
+    readonly maxValue = input<number>(undefined, { alias: 'xc-form-validator-maxvalue' });
 }
 
 
@@ -84,11 +84,11 @@ export const XcFormValidatorMinValue = (minValue: number): ValidatorFn => Valida
 })
 export class XcFormValidatorMinValueDirective extends XcFormValidatorBaseDirective {
     getValidatorFns(): ValidatorFn[] {
-        return [XcFormValidatorMinValue(this.minValue)];
+        // @ts-expect-error(TODO:)
+        return [XcFormValidatorMinValue(this.minValue())];
     }
 
-    @Input('xc-form-validator-minvalue')
-    minValue: number;
+    readonly minValue = input<number>(undefined, { alias: 'xc-form-validator-minvalue' });
 }
 
 
@@ -101,11 +101,11 @@ export const XcFormValidatorMaxLength = (maxLength: number): ValidatorFn => Vali
 })
 export class XcFormValidatorMaxLengthDirective extends XcFormValidatorBaseDirective {
     getValidatorFns(): ValidatorFn[] {
-        return [XcFormValidatorMaxLength(this.maxLength)];
+        // @ts-expect-error(TODO:)
+        return [XcFormValidatorMaxLength(this.maxLength())];
     }
 
-    @Input('xc-form-validator-maxlength')
-    maxLength: number;
+    readonly maxLength = input<number>(undefined, { alias: 'xc-form-validator-maxlength' });
 }
 
 
@@ -118,11 +118,11 @@ export const XcFormValidatorMinLength = (minLength: number): ValidatorFn => Vali
 })
 export class XcFormValidatorMinLengthDirective extends XcFormValidatorBaseDirective {
     getValidatorFns(): ValidatorFn[] {
-        return [XcFormValidatorMinLength(this.minLength)];
+        // @ts-expect-error(TODO:)
+        return [XcFormValidatorMinLength(this.minLength())];
     }
 
-    @Input('xc-form-validator-minlength')
-    minLength: number;
+    readonly minLength = input<number>(undefined, { alias: 'xc-form-validator-minlength' });
 }
 
 
@@ -150,11 +150,10 @@ export const XcFormValidatorNumber = (format = 'decimal'): ValidatorFn => {
 })
 export class XcFormValidatorNumberDirective extends XcFormValidatorBaseDirective {
     getValidatorFns(): ValidatorFn[] {
-        return [XcFormValidatorNumber(this.number || undefined)];
+        return [XcFormValidatorNumber(this.number() || undefined)];
     }
 
-    @Input('xc-form-validator-number')
-    number: 'hexadecimal' | 'decimal' | 'binary' | 'float';
+    readonly number = input<'hexadecimal' | 'decimal' | 'binary' | 'float' | ''>(undefined, { alias: 'xc-form-validator-number' });
 }
 
 
@@ -166,6 +165,7 @@ export const XcFormValidatorRequired = (): ValidatorFn => Validators.required;
     providers: [{ provide: XcFormValidatorBaseDirective, useExisting: forwardRef(() => XcFormValidatorRequiredDirective) }]
 })
 export class XcFormValidatorRequiredDirective extends XcFormValidatorBaseDirective {
+    // @ts-expect-error(TODO:)
     private _required: boolean;
 
     getValidatorFns(): ValidatorFn[] {
@@ -193,11 +193,11 @@ export const XcFormValidatorPattern = (pattern: string | RegExp): ValidatorFn =>
 })
 export class XcFormValidatorPatternDirective extends XcFormValidatorBaseDirective {
     getValidatorFns(): ValidatorFn[] {
-        return [XcFormValidatorPattern(this.pattern)];
+        // @ts-expect-error(TODO:)
+        return [XcFormValidatorPattern(this.pattern())];
     }
 
-    @Input('xc-form-validator-pattern')
-    pattern: string | RegExp;
+    readonly pattern = input<string | RegExp>(undefined, { alias: 'xc-form-validator-pattern' });
 }
 
 
@@ -214,7 +214,7 @@ export const XcFormValidatorIPv4 = (): ValidatorFn => {
 export class XcFormValidatorIpv4Directive extends XcFormValidatorBaseDirective {
     getValidatorFns(): ValidatorFn[] {
         return [(control: AbstractControl): ValidationErrors | null => XcFormValidatorIPv4()(control)
-            ? <ValidationErrors>{'ipv4': {value: control.value}}
+            ? {'ipv4': {value: control.value}}
             : null];
     }
 }
@@ -234,7 +234,7 @@ export const XcFormValidatorIPv6 = (): ValidatorFn => {
 export class XcFormValidatorIpv6Directive extends XcFormValidatorBaseDirective {
     getValidatorFns(): ValidatorFn[] {
         return [(control: AbstractControl): ValidationErrors | null => XcFormValidatorIPv6()(control)
-            ? <ValidationErrors>{'ipv4': {value: control.value}}
+            ? {'ipv4': {value: control.value}}
             : null];
     }
 }
@@ -247,7 +247,7 @@ export class XcFormValidatorIpv6Directive extends XcFormValidatorBaseDirective {
 export class XcFormValidatorIpDirective extends XcFormValidatorBaseDirective {
     getValidatorFns(): ValidatorFn[] {
         return [(control: AbstractControl): ValidationErrors | null => !!XcFormValidatorIPv4()(control) && !!XcFormValidatorIPv6()(control)
-            ? <ValidationErrors>{'ip': {value: control.value}}
+            ? {'ip': {value: control.value}}
             : null];
     }
 }
@@ -262,8 +262,11 @@ export interface XcCustomValidatorFunction {
 export const XcFormValidatorCustom = (valFunction: XcCustomValidatorFunction, args?: any[]): ValidatorFn => (control: AbstractControl): ValidationErrors | null => {
     const str = valFunction.errorText;
     let result = null;
+    // @ts-expect-error(TODO:)
     if (!(valFunction.onValidate(control.value, args))) {
+        // @ts-expect-error(TODO:)
         result = {};
+        // @ts-expect-error(TODO:)
         result[str] = {'actualValue': control.value};
     }
     return result;
@@ -276,12 +279,11 @@ export const XcFormValidatorCustom = (valFunction: XcCustomValidatorFunction, ar
 })
 export class XcFormValidatorCustomDirective extends XcFormValidatorBaseDirective {
     getValidatorFns(): ValidatorFn[] {
-        return [XcFormValidatorCustom(this.validatorFunction, this.args)];
+        // @ts-expect-error(TODO:)
+        return [XcFormValidatorCustom(this.validatorFunction(), this.args())];
     }
 
-    @Input('xc-form-validator-custom')
-    validatorFunction: XcCustomValidatorFunction;
+    readonly validatorFunction = input<XcCustomValidatorFunction>(undefined, { alias: 'xc-form-validator-custom' });
 
-    @Input('xc-form-validator-custom-arguments')
-    args: any[];
+    readonly args = input<any[]>(undefined, { alias: 'xc-form-validator-custom-arguments' });
 }

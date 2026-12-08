@@ -16,16 +16,16 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
 
-import { Component, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ConfigService } from '@zeta/api/config.service';
 
 import { SelectableLanguage } from '../../api';
 import { Comparable } from '../../base';
+import { LocaleService } from '../../i18n';
 import { I18nService } from '../../i18n/i18n.service';
 import { XcAutocompleteDataWrapper, XcFormAutocompleteComponent } from '../xc-form/xc-form-autocomplete/xc-form-autocomplete.component';
 import { xcLanguageSelectorTranslations_deDE } from './locale/xc-language-selector-translations.de-DE';
 import { xcLanguageSelectorTranslations_enUS } from './locale/xc-language-selector-translations.en-US';
-import { LocaleService, XcI18nTranslateDirective } from '../../i18n';
-import { ConfigService } from '@zeta/api/config.service';
 
 
 class ComparableLanguage extends Comparable implements SelectableLanguage {
@@ -38,30 +38,37 @@ class ComparableLanguage extends Comparable implements SelectableLanguage {
         super();
         this.label = lang.label;
         this.languageKey = lang.languageKey;
+        // @ts-expect-error(TODO:)
         this.baseUrl = lang.baseUrl;
     }
 
+    // @ts-expect-error(TODO:)
     equals(other?: this) {
+        // @ts-expect-error(TODO:)
         return this.languageKey === other.languageKey;
     }
 }
 
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     selector: 'xc-language-selector',
     templateUrl: './xc-language-selector.component.html',
     styleUrls: ['./xc-language-selector.component.scss'],
-    imports: [XcFormAutocompleteComponent, XcI18nTranslateDirective]
+    imports: [XcFormAutocompleteComponent]
 })
 export class XcLanguageSelectorComponent {
     private readonly i18n = inject(I18nService);
     readonly locale = inject(LocaleService);
     readonly configService = inject(ConfigService);
 
-    @Input() tabIndex?: number = 0;
+    readonly tabIndex = input<number>(0);
+    readonly selectLanguageLabel = this.i18n.translateSignal('select-language-label');
 
+    // @ts-expect-error(TODO:)
     selectLanguageDataWrapper: XcAutocompleteDataWrapper;
     hasLanguages: boolean;
+    // @ts-expect-error(TODO:)
     selectedLanguage: ComparableLanguage;
 
     constructor() {
@@ -70,9 +77,12 @@ export class XcLanguageSelectorComponent {
         this.i18n.setTranslations(LocaleService.DE_DE, xcLanguageSelectorTranslations_deDE);
         this.i18n.setTranslations(LocaleService.EN_US, xcLanguageSelectorTranslations_enUS);
 
+        // @ts-expect-error(TODO:)
         const languages = this.configService.config.zeta.auth ? this.configService.config.zeta.auth.languages : null;
 
+        // @ts-expect-error(TODO:)
         if ((this.hasLanguages = languages?.length > 0)) {
+            // @ts-expect-error(TODO:)
             const found = languages.find(lang => lang.languageKey === locale.language) || languages[0];
             this.selectedLanguage = new ComparableLanguage(found);
             this.selectLanguageDataWrapper = new XcAutocompleteDataWrapper(
@@ -88,10 +98,11 @@ export class XcLanguageSelectorComponent {
                     }
                 }
             );
-            const mapped = languages.map(value => {
-                value.label = this.i18n.translate(value.label);
-                return { name: value.label, value: new ComparableLanguage(value) };
-            });
+            // @ts-expect-error(TODO:)
+            const mapped = languages.map(value => ({
+                name: this.i18n.translateSignal(value.label),
+                value: new ComparableLanguage(value)
+            }));
             this.selectLanguageDataWrapper.values = mapped;
         }
     }

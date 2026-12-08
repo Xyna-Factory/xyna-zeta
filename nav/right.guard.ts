@@ -16,21 +16,21 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
 
-import { inject, Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot } from '@angular/router';
 
 import { AuthService } from '../auth';
-import { XynaRoute } from './xyna-routes';
+import { XynaRoute, XynaRouteData } from './xyna-routes';
 
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class RightGuardService {
     private readonly authService = inject(AuthService);
     private readonly router = inject(Router);
 
 
     canActivate(activatedRoute: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean {
-        const data = (activatedRoute as XynaRoute).data;
+        const data = activatedRoute.data as XynaRouteData;
         const right = data.right;
 
         if (!right) {
@@ -45,6 +45,7 @@ export class RightGuardService {
             let url: string;
             let i: number;
             let jumpTo: XynaRoute;
+            // @ts-expect-error(TODO:)
             const children = paths.routeConfig.children.filter(parent => parent.path !== '');
 
             for (i = 0; i < children.length; i++) {
@@ -54,6 +55,7 @@ export class RightGuardService {
                     break;
                 }
             }
+            // @ts-expect-error(TODO:)
             if (url) {
                 void this.router.navigateByUrl(url);
             }

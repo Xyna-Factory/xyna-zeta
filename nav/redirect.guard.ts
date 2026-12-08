@@ -15,16 +15,16 @@
  * limitations under the License.
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
-import { Component, inject, Injectable, InjectionToken } from '@angular/core';
+import { Component, inject, InjectionToken, Service } from '@angular/core';
 import { ActivatedRouteSnapshot, CanActivateFn, CanDeactivateFn, Router, RouterStateSnapshot } from '@angular/router';
 
-import { XynaRoute } from './';
+import { XynaRouteData } from './';
 
 
 export const RedirectGuardConfigToken = new InjectionToken<string>('RedirectGuardConfigToken');
 
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class RedirectGuardService {
     private readonly router = inject(Router);
 
@@ -43,7 +43,7 @@ export class RedirectGuardService {
 
 
     canActivate(activatedRoute: ActivatedRouteSnapshot, routerState: RouterStateSnapshot): boolean {
-        const data = (activatedRoute as XynaRoute).data;
+        const data = activatedRoute.data as XynaRouteData;
 
         if (!data.redirectDefault) {
             console.error('No redirectDefault is set in the RedirectComponent route');
@@ -59,6 +59,7 @@ export class RedirectGuardService {
         const relativeRedirect = !this.relativeRedirectUrlMap.has(key);
 
         const relativeRedirectUrl = relativeRedirect
+            // @ts-expect-error(TODO:)
             ? this.relativeRedirectUrlMap.set(key, data.redirectDefault).get(key)
             : this.relativeRedirectUrlMap.get(key);
 
@@ -70,6 +71,7 @@ export class RedirectGuardService {
 
         // navigating in steps seems to restore the highlighting of the navigation items even
         // if there are params
+        // @ts-expect-error(TODO:)
         void this.router.navigateByUrl(url).then(result => {
             if (result && param) {
                 void this.router.navigateByUrl(url + param);
@@ -80,7 +82,7 @@ export class RedirectGuardService {
 
 
     canDeactivate(component: Component, currentRoute: ActivatedRouteSnapshot, currentState: RouterStateSnapshot, nextState?: RouterStateSnapshot): boolean {
-        const data = (currentRoute as XynaRoute).data;
+        const data = currentRoute.data as XynaRouteData;
 
         if (!data.redirectKey) {
             console.warn('No redirectKey is set in the XynaRouteData of this route.\nDefault key is used');

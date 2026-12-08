@@ -15,12 +15,11 @@
  * limitations under the License.
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
-import { Component } from '@angular/core';
-
-import { ApiService, RuntimeContext } from '@zeta/api';
-
 import { throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ApiService, RuntimeContext } from '@zeta/api';
 
 import { I18nService, LocaleService } from '../../i18n';
 import { XcI18nContextDirective, XcI18nTranslateDirective } from '../../i18n/i18n.directive';
@@ -38,6 +37,7 @@ import { changePassword_translations_en_US } from './locale/change-password-tran
 
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     templateUrl: './change-password-dialog.component.html',
     styleUrls: ['./change-password-dialog.component.scss'],
     imports: [XcDialogWrapperComponent, XcI18nContextDirective, XcFormDirective, XcI18nTranslateDirective, XcFormInputComponent, XcFormValidatorRequiredDirective, XcFormValidatorCustomDirective, XcButtonComponent, XcI18nPipe]
@@ -50,8 +50,11 @@ export class ChangePasswordDialogComponent extends XcDialogComponent {
     policy = '';
     private readonly regExps: RegExp[] = [];
 
+    //@ts-expect-error(TODO:)
     oldPassword: string;
+    //@ts-expect-error(TODO:)
     newPassword: string;
+    //@ts-expect-error(TODO:)
     confirmPassword: string;
 
     error = null;
@@ -93,7 +96,7 @@ export class ChangePasswordDialogComponent extends XcDialogComponent {
                 }
 
                 // split policy by unescaped ';'
-                const rules = [];
+                const rules: string[] = [];
                 let lastIndex = 0;
                 for (let i = 1; i < this.policy.length; i++) {
                     if (this.policy[i] === ';' && this.policy[i - 1] !== '\\') {
@@ -109,8 +112,8 @@ export class ChangePasswordDialogComponent extends XcDialogComponent {
             }
         });
 
-        this.newPasswordValidator.errorText = this.i18n.translate('dialog.changePassword.newPassword.error').toUpperCase();
-        this.confirmPasswordValidator.errorText = this.i18n.translate('dialog.changePassword.confirmPassword.error').toUpperCase();
+        this.newPasswordValidator.errorText = this.i18n.translateSignal('dialog.changePassword.newPassword.error')();
+        this.confirmPasswordValidator.errorText = this.i18n.translateSignal('dialog.changePassword.confirmPassword.error')();
     }
 
 

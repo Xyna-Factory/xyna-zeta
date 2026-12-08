@@ -15,7 +15,7 @@
  * limitations under the License.
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
-import { Injectable } from '@angular/core';
+import { Service } from '@angular/core';
 
 import { Xo, XoArray, XoArrayClass, XoObject, XoObjectClass, XoProperty } from '@zeta/api';
 import { pack } from '@zeta/base';
@@ -28,11 +28,13 @@ interface DefinitionEvent {
     payload: Xo[];
 }
 
+// @ts-expect-error(TODO:)
 @XoObjectClass(null, 'xmcp.forms.datatypes', 'DefinitionEvent')
 export class XoDefinitionEvent extends XoObject {
 
 
     @XoProperty()
+    // @ts-expect-error(TODO:)
     eventId: string;
 
 
@@ -43,7 +45,7 @@ export class XoDefinitionEventArray extends XoArray<XoDefinitionEvent> {
 }
 
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class XcDefinitionEventService {
 
     private readonly eventSubject: Subject<DefinitionEvent> = new Subject<DefinitionEvent>();
@@ -57,6 +59,7 @@ export class XcDefinitionEventService {
     triggerEventById(eventId: string | string[], payload?: Xo | Xo[]) {
         const eventIds: string[] = pack(eventId);
         eventIds.forEach(id =>
+            // @ts-expect-error(TODO:)
             this.eventSubject.next({eventId: id, payload: pack(payload)})
         );
     }

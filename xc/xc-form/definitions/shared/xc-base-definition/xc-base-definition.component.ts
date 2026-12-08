@@ -15,7 +15,7 @@
  * limitations under the License.
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
-import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, Input, output } from '@angular/core';
 
 import { pack } from '../../../../../base';
 
@@ -28,35 +28,40 @@ import { Subscription } from 'rxjs';
 
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
     template: '',
     styleUrls: ['./xc-base-definition.component.scss']
 })
 export class XcBaseDefinitionComponent {
 
     protected readonly eventService: XcDefinitionEventService = inject<XcDefinitionEventService>(XcDefinitionEventService);
+    // @ts-expect-error(TODO:)
     private clearDataChangedEventSubscription: Subscription;
 
+    // @ts-expect-error(TODO:)
     private _definition: XoBaseDefinition;
 
     /**
      * Complex objects (e. g. Data-Outputs of a Definition Workflow). Data to show must be resolved via definition.dataPath
      */
+    // @ts-expect-error(TODO:)
     private _definitionData: Xo[];
+    // @ts-expect-error(TODO:)
     private _definitionObserver: XoDefinitionObserver;
 
     /**
      * Resolved data for all data paths - must be a complex object
      */
+    // @ts-expect-error(TODO:)
     resolvedData: Xo[];
     hidden = false;
 
-    @Output('xc-definition-closed')
-    readonly closed = new EventEmitter<XoCloseDefinitionData>();
+    readonly closed = output<XoCloseDefinitionData>({ alias: 'xc-definition-closed' });
 
 
     constructor() {
         // create dummy-instances such that files with definitions won't be pruned during release-build
-         
+
         const baseDefinition = new XoBaseDefinition();
         const buttonDefinition = new XoButtonDefinition();
         const checkboxDefinition = new XoCheckboxDefinition();
@@ -81,7 +86,7 @@ export class XcBaseDefinitionComponent {
         const definitionListDefinition = new XoDefinitionListDefinition();
 
         const definitionWorkflow = new XoDefinitionWorkflow();
-         
+
     }
 
 

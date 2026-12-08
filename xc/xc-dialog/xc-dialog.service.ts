@@ -18,7 +18,7 @@ import { filter, map } from 'rxjs/operators';
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
 import { ComponentType } from '@angular/cdk/portal';
-import { inject, Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import { MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
 import { Xo } from '@zeta/api';
 
@@ -36,7 +36,7 @@ import { XcInfoDialogComponent } from './xc-info-dialog.component';
 import { XcMessageDialogComponent } from './xc-message-dialog.component';
 
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class XcDialogService {
     private readonly dialog = inject(MatDialog);
     protected readonly i18n = inject(I18nService);
@@ -103,6 +103,7 @@ export class XcDialogService {
         const dialogRef = this.openDialog(componentType, data, ariaLabel, '', overrideConfig);
         dialogRef.componentInstance.title = title;
         dialogRef.componentInstance.message = message;
+        // @ts-expect-error(TODO:)
         dialogRef.componentInstance.details = details;
         dialogRef.componentInstance.draggable = draggable;
         dialogRef.componentInstance.resizable = resizable;
@@ -119,6 +120,7 @@ export class XcDialogService {
             ariaDescribedBy: 'xc-confirm-dialog-message-container',
             role: 'dialog'
         };
+        // @ts-expect-error(TODO:)
         return this.openMessageDialog(XcConfirmDialogComponent, title, message, null, ariaLabel, null, draggable, resizable, maximizable, maximized, dialogOptions, overrideConfig);
     }
 
@@ -137,7 +139,7 @@ export class XcDialogService {
             ariaDescribedBy: 'xc-info-dialog-message-container',
             role: 'alertdialog'
         };
-        return this.openMessageDialog(XcInfoDialogComponent, this.i18n.translate(XcDialogService.defaultErrorTitle), message, null, ariaLabel, stackTrace, draggable, resizable, maximizable, maximized, dialogOptions, overrideConfig);
+        return this.openMessageDialog(XcInfoDialogComponent, this.i18n.translateInstant(XcDialogService.defaultErrorTitle), message, null, ariaLabel, stackTrace, draggable, resizable, maximizable, maximized, dialogOptions, overrideConfig);
     }
 
 
@@ -170,6 +172,7 @@ export class XcDialogService {
     }
 
 
+    // @ts-expect-error(TODO:)
     custom<R = any, D = any, T extends XcDialogComponent<R, D> = XcDialogComponent<R, D>>(componentType: ComponentType<T>, data: D = null, ariaLabel?: string, panelClass?: string): T {
         return this.openDialog(componentType, data, ariaLabel, panelClass).componentInstance;
     }

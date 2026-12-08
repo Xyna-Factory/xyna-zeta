@@ -19,6 +19,7 @@ import { merge, Observable, Subject, Subscription } from 'rxjs';
 import { debounceTime, filter } from 'rxjs/operators';
 
 import { CollectionViewer } from '@angular/cdk/collections';
+import { Signal } from '@angular/core';
 
 import { Xo, XoObject } from '../../api';
 import { Comparable } from '../../base';
@@ -32,13 +33,13 @@ import { XcTemplate } from '../xc-template/xc-template';
 
 export interface XcTableColumn {
     readonly path: string;
-    readonly name: string;
+    readonly name: Signal<string>;
     readonly disableSort?: boolean;
     readonly disableFilter?: boolean;
     readonly shrink?: boolean;
     readonly break?: boolean;
     readonly pre?: boolean;
-    readonly filterTooltip?: string;
+    readonly filterTooltip?: Signal<string>;
     readonly filterMultiselect?: boolean;
     readonly pronunciationLang?: string;
     readonly align?: string;
@@ -56,10 +57,10 @@ export interface XcTableDataActionElement<T>  {
     onAction: (row: T) => void;
     iconName: string;
     iconStyle?: string;
-    tooltip?: string;
+    tooltip?: Signal<string>;
     disabled?: boolean;
     class?: string;
-    ariaLabel?: string;
+    ariaLabel?: Signal<string>;
 }
 
 
@@ -96,10 +97,13 @@ export abstract class XcTableDataSource<T extends Comparable = Comparable> exten
 
     static readonly DEFAULT_DEBOUNCE_TIME = 500;
 
+    // @ts-expect-error(TODO:)
     private _subscription: Subscription;
+    // @ts-expect-error(TODO:)
     private _tableData: XcTableData<T>;
     private _debounceTime = 0;
 
+    // @ts-expect-error(TODO:)
     protected _sortPath: string;
     protected _sortDirection = XcSortDirection.none;
 
@@ -114,32 +118,40 @@ export abstract class XcTableDataSource<T extends Comparable = Comparable> exten
     readonly moreData = new Subject<void>();
 
     /** skip the first number of entries */
+    // @ts-expect-error(TODO:)
     skip: number;
 
     /** limit the number of entries to retrieve */
+    // @ts-expect-error(TODO:)
     limit: number;
 
     /** if true, refreshes each time a filter changes (while typing text - with a debounce time) */
     refreshOnFilterChange = true;
 
     /** action elements occurring at the end of each row when active or hovering */
+    // @ts-expect-error(TODO:)
     actionElements: XcTableDataActionElement<T>[];
 
     filterCaseSensitive = false;
     moreDataAvailable = false;
+    // @ts-expect-error(TODO:)
     requestErrorMessage: string;
 
+    // @ts-expect-error(TODO:)
     footerLabelLeft: string;
+    // @ts-expect-error(TODO:)
     footerLabelRight: string;
     showFooterLabels = true;
 
+    // @ts-expect-error(TODO:)
     protected tableCounts: TableCounts = { displayedCount: undefined, totalCount: undefined };
     protected readonly countSubject = new Subject<TableCounts>();
 
+    // @ts-expect-error(TODO:)
     stylesFunction: (row: T, path: string) => string[];
 
 
-    constructor(readonly i18n?: I18nService, readonly translateLabels: boolean = true) {
+    constructor(readonly i18n?: I18nService, readonly translateLabels = true) {
         super(new XcSubSelectionModel<T, string>());
     }
 
@@ -184,13 +196,13 @@ export abstract class XcTableDataSource<T extends Comparable = Comparable> exten
 
 
     // eslint-disable-next-line @typescript-eslint/no-wrapper-object-types
-    protected resolveXo(row: Xo, path: string): XcTemplate[] | Object {
+    protected resolveXo(row: Xo, path: string): XcTemplate[] | Signal<string> | Object {
         // resolve and translate, if needed
         if (this.i18n) {
             const resolved = row.resolveHead(path);
             const value = resolved.value;
             if (value instanceof XoObject && value.i18nProperties.has(resolved.tail)) {
-                return this.i18n.translate(value.resolve(resolved.tail));
+                return this.i18n.translateSignal(value.resolve(resolved.tail));
             }
         }
         // resolve raw value
