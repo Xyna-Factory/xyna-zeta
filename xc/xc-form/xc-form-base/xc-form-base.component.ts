@@ -266,7 +266,6 @@ export class XcFormBaseComponent extends XcFormComponent implements AfterContent
                 default: return key;
             }
         };
-        // @ts-expect-error(TODO:)
         return Object.keys(this.formControl.errors).map(
             key => {
                 // @ts-expect-error(TODO:)
@@ -287,7 +286,7 @@ export class XcFormBaseComponent extends XcFormComponent implements AfterContent
         if (!message || !fieldName) {
             return message;
         }
-        return this.i18n.translate(
+        return this.i18n.translateInstant(
             'zeta.xc-form-base.error-with-field',
             { key: '$0', value: fieldName },
             { key: '$1', value: message }
