@@ -56,6 +56,10 @@ export class XcTableComponent implements AfterContentInit, AfterViewInit, OnDest
     private readonly _a11y = inject(A11yService);
     private readonly _i18n = inject(I18nService);
 
+    /** Localized MatSortHeader aria description (Material default is English "Sort"). Uses framework _i18n, not data-source i18n. */
+    protected readonly sortActionDescription =
+        this._i18n.translateSignal('xcTable.sortActionDescription');
+
 
     private _allowSort = false;
     private _allowFilter = false;
