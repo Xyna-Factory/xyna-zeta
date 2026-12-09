@@ -68,7 +68,7 @@
 
     <!-- screen reader support -->
     <div class="hidden-field" aria-live="polite" role="none">
-      {{activeOption ? activeOption.name() : ''}}
+      {{activeOption ? optionAccessibleName(activeOption) : ''}}
     </div>
 
     <mat-autocomplete class="zeta-scrollbar" #auto="matAutocomplete"
@@ -81,6 +81,7 @@
         <mat-option tabindex="0"
           [value]="option"
           [disabled]="option.disabled || readonly"
+          [attr.aria-label]="option.ariaLabel?.() || null"
           [xc-tooltip]="option.showTooltip ? option.name() : ''"
           [xc-tooltip-position]="['bottom-right', 'bottom-left', 'top-right', 'top-left']">
           @if (option.icon) {

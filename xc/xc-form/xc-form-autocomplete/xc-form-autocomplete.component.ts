@@ -825,6 +825,15 @@ export class XcFormAutocompleteComponent extends XcFormBaseInputComponent implem
     }
 
 
+    /**
+     * Accessible option name for screen readers. Uses optional ariaLabel when provided;
+     * otherwise falls back to the visual optionName() used for filtering and display.
+     */
+    protected optionAccessibleName(option: XcOptionItem): string {
+        return option?.ariaLabel?.() || this.optionName(option);
+    }
+
+
     private normalizeOption(option: XcOptionItem): XcOptionInternalAutocompleteItem {
         const name = option?.name;
         return typeof name === 'function'
@@ -950,7 +959,7 @@ export class XcFormAutocompleteComponent extends XcFormBaseInputComponent implem
                 this.multiSelectA11yAnnouncement = '';
                 this.cdRef.detectChanges();
                 queueMicrotask(() => {
-                    this.multiSelectA11yAnnouncement = `${this.optionName(opt)}, ${state}`;
+                    this.multiSelectA11yAnnouncement = `${this.optionAccessibleName(opt)}, ${state}`;
                     this.cdRef.detectChanges();
                 });
             }
@@ -969,7 +978,7 @@ export class XcFormAutocompleteComponent extends XcFormBaseInputComponent implem
             ? 'zeta.xc-form.autocomplete.selected'
             : 'zeta.xc-form.autocomplete.not-selected';
         const state = this.i18nService.translateInstant(stateKey);
-        return `${this.optionName(option)}, ${state}`;
+        return `${this.optionAccessibleName(option)}, ${state}`;
     }
 
     /**
