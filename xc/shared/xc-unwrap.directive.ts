@@ -27,7 +27,7 @@ export class XcUnwrapDirective implements AfterViewInit, OnDestroy {
 
     // Remember all unwrapped children and their new parent element
     private unwrappedChildren: Element[] = [];
-    private parent: Element;
+    private parent: HTMLElement | null = null;
 
 
     ngAfterViewInit() {
