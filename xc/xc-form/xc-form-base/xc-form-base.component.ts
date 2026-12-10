@@ -256,7 +256,14 @@ export class XcFormBaseComponent extends XcFormComponent implements AfterContent
                 case 'min': return this.i18n.translateInstant('zeta.xc-form-base.min') + data.min;
                 case 'maxlength': return this.i18n.translateInstant('zeta.xc-form-base.maxlength') + data.requiredLength;
                 case 'minlength': return this.i18n.translateInstant('zeta.xc-form-base.minlength') + data.requiredLength;
-                case 'number': return this.i18n.translateInstant('zeta.xc-form-base.number', { key: '$0', value: (<string>data.format.toString()).toUpperCase() });
+                case 'number': {
+                    const format = (<string>data.format.toString()).toLowerCase();
+                    const formatKey = `zeta.xc-form-base.number-format.${format}`;
+                    const translatedFormat = this.i18n.hasTranslation(formatKey)
+                        ? this.i18n.translateInstant(formatKey)
+                        : format;
+                    return this.i18n.translateInstant('zeta.xc-form-base.number', { key: '$0', value: translatedFormat.toUpperCase() });
+                }
                 case 'required': return this.i18n.translateInstant('zeta.xc-form-base.required');
                 case 'pattern': return this.i18n.translateInstant('zeta.xc-form-base.pattern') + data.requiredPattern;
                 case 'ipv4': return this.i18n.translateInstant('zeta.xc-form-base.ipv4');
