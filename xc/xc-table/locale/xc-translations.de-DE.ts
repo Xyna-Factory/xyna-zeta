@@ -20,7 +20,7 @@ import { I18nTranslation } from '@zeta/i18n';
 
 export const xcTableTranslations_deDE: I18nTranslation[] = [
     { key: 'Change sorting of $0', value: 'Sortierungsrichtung ändern von $0' },
-    { key: 'xcTable.sortActionDescription', value: 'Sortieren' },
+    { key: 'zeta.xc-table.sort-action-description', value: 'Sortieren' },
     { key: 'Input field for filtering of $0', value: 'Eingabefeld für die Filterung von $0' },
     { key: 'Use the arrow keys Up and Down to switch between rows', value: 'Pfeiltasten Auf und Ab verwenden, um zwischen den Zeilen zu wechseln' },
     { key: 'no data available!', value: 'Keine Daten verfügbar!' },

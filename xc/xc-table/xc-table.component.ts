@@ -58,7 +58,7 @@ export class XcTableComponent implements AfterContentInit, AfterViewInit, OnDest
 
     /** Localized MatSortHeader aria description (Material default is English "Sort"). Uses framework _i18n, not data-source i18n. */
     protected readonly sortActionDescription =
-        this._i18n.translateSignal('xcTable.sortActionDescription');
+        this._i18n.translateSignal('zeta.xc-table.sort-action-description');
 
 
     private _allowSort = false;
