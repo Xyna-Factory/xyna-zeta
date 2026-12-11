@@ -47,8 +47,7 @@ export class XcFormComponent implements AfterContentInit {
 
     readonly floatLabel = input<FloatStyle>(FloatStyle.always, { alias: 'xc-form-field-floatlabel' });
 
-    // @ts-expect-error(TODO:)
-    i18nContext: string;
+    i18nContext: string | null = null;
 
 
     @Input()
@@ -105,7 +104,6 @@ export class XcFormComponent implements AfterContentInit {
 
 
     ngAfterContentInit() {
-        // @ts-expect-error(TODO:)
         this.i18nContext = this.element.nativeElement.getAttribute('xc-i18n');
     }
 
@@ -114,9 +112,14 @@ export class XcFormComponent implements AfterContentInit {
         if (!key) {
             return '';
         }
-        return this.i18nContext
-            ? this.i18n.translateSignal(this.i18nContext + '.' + key)()
+        if (this.i18nContext === null) {
+            return key;
+        }
+
+        const translationKey = this.i18nContext
+            ? this.i18nContext + '.' + key
             : key;
+        return this.i18n.translateSignal(translationKey)();
     }
 }
 
