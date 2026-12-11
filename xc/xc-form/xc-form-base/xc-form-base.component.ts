@@ -15,7 +15,7 @@
  * limitations under the License.
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
  */
-import { AfterContentInit, ChangeDetectionStrategy, Component, effect, ElementRef, HostBinding, inject, Input, input, Injector, output, Output } from '@angular/core';
+import { AfterContentInit, ChangeDetectionStrategy, Component, effect, ElementRef, HostBinding, inject, Injector, Input, input, output, Output } from '@angular/core';
 import { FormControl, ValidatorFn, Validators } from '@angular/forms';
 
 import { coerceBoolean } from '../../../base';
@@ -47,8 +47,7 @@ export class XcFormComponent implements AfterContentInit {
 
     readonly floatLabel = input<FloatStyle>(FloatStyle.always, { alias: 'xc-form-field-floatlabel' });
 
-    // @ts-expect-error(TODO:)
-    i18nContext: string;
+    i18nContext: string | null = null;
 
 
     @Input()
@@ -105,7 +104,6 @@ export class XcFormComponent implements AfterContentInit {
 
 
     ngAfterContentInit() {
-        // @ts-expect-error(TODO:)
         this.i18nContext = this.element.nativeElement.getAttribute('xc-i18n');
     }
 
@@ -114,9 +112,10 @@ export class XcFormComponent implements AfterContentInit {
         if (!key) {
             return '';
         }
-        return this.i18nContext
-            ? this.i18n.translateSignal(this.i18nContext + '.' + key)()
+        const translationKey = this.i18nContext
+            ? this.i18nContext + '.' + key
             : key;
+        return this.i18n.translateSignal(translationKey)();
     }
 }
 
