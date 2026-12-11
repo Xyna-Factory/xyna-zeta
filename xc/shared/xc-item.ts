@@ -19,6 +19,7 @@ import { signal, Signal } from '@angular/core';
 
 import { Comparable } from '../../base';
 import { I18nService } from '../../i18n';
+import { XcColor } from './xc-themeable.component';
 
 
 export interface XcItem {
@@ -32,6 +33,8 @@ export type XcOptionItemValueType = Comparable | any;
 
 export interface XcOptionItem<V = XcOptionItemValueType> extends XcItem {
     value: V;
+    iconMaterial?: boolean;
+    iconColor?: XcColor;
 }
 
 export const XcOptionItemUndefined = (string = '', disabled?: boolean): XcOptionItem => ({name: signal(string), value: undefined, disabled});

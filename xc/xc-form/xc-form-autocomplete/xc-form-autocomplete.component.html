@@ -84,7 +84,11 @@
           [xc-tooltip]="option.showTooltip ? option.name() : ''"
           [xc-tooltip-position]="['bottom-right', 'bottom-left', 'top-right', 'top-left']">
           @if (option.icon) {
-            <xc-icon [xc-icon-name]="option.icon" xc-icon-size="small">{{option.name()}}</xc-icon>
+            <xc-icon [xc-icon-name]="option.icon"
+              [xc-icon-material]="option.iconMaterial"
+              [xc-icon-style]="option.iconStyle"
+              [color]="option.iconColor"
+              xc-icon-size="small">{{option.name()}}</xc-icon>
           } @else {
             {{option.name()}}
           }
