@@ -19,6 +19,7 @@ import { signal, Signal } from '@angular/core';
 
 import { Comparable } from '../../base';
 import { I18nService } from '../../i18n';
+import { XcColor } from './xc-themeable.component';
 
 
 export interface XcItem {
@@ -34,6 +35,8 @@ export interface XcOptionItem<V = XcOptionItemValueType> extends XcItem {
     value: V;
     /** Optional accessible name independent of the visual option name (e.g. omit decorative symbols). */
     ariaLabel?: Signal<string>;
+    iconMaterial?: boolean;
+    iconColor?: XcColor;
 }
 
 export const XcOptionItemUndefined = (string = '', disabled?: boolean): XcOptionItem => ({name: signal(string), value: undefined, disabled});
