@@ -163,7 +163,7 @@ html.cdk-global-scrollblock {
             &:last-child::before {
                 content: "";
                 display: flex;
-                background: $xc-menu-item-background-color;
+                background-color: inherit;
                 width: 18px;
                 height: 18px;
                 position: absolute;
