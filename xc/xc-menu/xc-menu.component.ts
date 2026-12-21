@@ -63,14 +63,6 @@ export class XcMenuComponent {
         this.menu.withArrow = this.options.withArrow;
         this.menu.xOffset = this.options.xOffset;
         this.menu.yOffset = this.options.yOffset;
-        // it is now necessary to manually add correct css classes in order to be able to position the menu's arrow (tip)
-        // See https://github.com/angular/material2/pull/10868/files/4883a56c31634b8e414d671157d34a08057ff64e
-        this.menu.setPositionClasses = (posX = this.options.xPosition, posY = this.options.yPosition) => {
-            this.menu._classList['mat-menu-before'] = posX === 'before';
-            this.menu._classList['mat-menu-after'] = posX === 'after';
-            this.menu._classList['mat-menu-above'] = posY === 'above';
-            this.menu._classList['mat-menu-below'] = posY === 'below';
-        };
     }
 
     get menu(): XcMenu {
@@ -136,13 +128,11 @@ export class XcMenuComponent {
     @Input('xc-menu-x-position')
     set xPosition(value: XcMenuXPosition) {
         this.options.xPosition = value;
-        // no need to set value to menu, since it is via setPositionClasses
     }
 
     @Input('xc-menu-y-position')
     set yPosition(value: XcMenuYPosition) {
         this.options.yPosition = value;
-        // no need to set value to menu, since it is via setPositionClasses
     }
 
     readonly items = input(new Array<XcMenuItem>(), { alias: 'xc-menu-items' });
