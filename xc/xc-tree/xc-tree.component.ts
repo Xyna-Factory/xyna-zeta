@@ -20,8 +20,8 @@ import { filter } from 'rxjs/operators';
 
 import { NestedTreeControl } from '@angular/cdk/tree';
 import { NgClass } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostBinding, inject, Input, input, NgZone, OnDestroy, Signal } from '@angular/core';
-import { MatNestedTreeNode, MatTree, MatTreeNodeDef, MatTreeNodeOutlet, MatTreeNodeToggle } from '@angular/material/tree';
+import { afterEveryRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostBinding, inject, Input, input, NgZone, OnDestroy, Signal } from '@angular/core';
+import { MatNestedTreeNode, MatTree, MatTreeNodeDef, MatTreeNodeOutlet } from '@angular/material/tree';
 
 import { coerceBoolean } from '../../base';
 import { I18nService, LocaleService, XcI18nContextDirective, XcI18nPipe } from '../../i18n';
@@ -78,12 +78,13 @@ export interface XcTreeObserver {
     templateUrl: './xc-tree.component.html',
     styleUrls: ['./xc-tree.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [MatTree, XcI18nContextDirective, XcI18nPipe, MatTreeNodeDef, MatNestedTreeNode, XcIconButtonComponent, MatTreeNodeToggle, XcTooltipDirective, NgClass, XcTemplateComponent, MatTreeNodeOutlet]
+    imports: [MatTree, XcI18nContextDirective, XcI18nPipe, MatTreeNodeDef, MatNestedTreeNode, XcIconButtonComponent, XcTooltipDirective, NgClass, XcTemplateComponent, MatTreeNodeOutlet]
 })
 export class XcTreeComponent implements OnDestroy {
     private readonly cdRef = inject(ChangeDetectorRef);
     private readonly _i18n = inject(I18nService);
     private readonly zone = inject(NgZone);
+    private readonly elementRef = inject(ElementRef<HTMLElement>);
 
     protected readonly resolveDynamicString = (value?: Signal<string>) => value?.() ?? '';
 
@@ -93,7 +94,10 @@ export class XcTreeComponent implements OnDestroy {
     // @ts-expect-error(TODO:)
     private _dataSource: XcTreeDataSource<XcTreeNode>;
     private _dataSourceSubscriptions = new Array<Subscription>();
-    private readonly _treeControl = new NestedTreeControl<XcTreeNode>(node => this.getNodeChildren(node));
+    private readonly _treeControl = new NestedTreeControl<XcTreeNode>(
+        node => this.getNodeChildren(node),
+        { isExpandable: node => this.isNodeExpandable(node) }
+    );
 
     private readonly keyCatcherOnKeydown = (e: KeyboardEvent) => {
         if (e.key === 'Control' && !this._controlPressed) {
@@ -113,6 +117,16 @@ export class XcTreeComponent implements OnDestroy {
 
     readonly autoExpand = input<'first' | 'all'>(undefined, { alias: 'xc-tree-autoexpand' });
 
+    @Input({ alias: 'xc-tree-omit-setsize-posinset', transform: coerceBoolean })
+    omitSetSizePosInSet = false;
+
+    @Input({ alias: 'xc-tree-skip-treeitem-tab', transform: coerceBoolean })
+    skipTreeitemTab = false;
+
+    @HostBinding('class.xc-tree-skip-treeitem-tab')
+    get hostSkipTreeitemTab(): boolean {
+        return this.skipTreeitemTab;
+    }
 
     constructor() {
         this._i18n.setTranslations(LocaleService.EN_US, xcTreeTranslations_enUS);
@@ -122,7 +136,26 @@ export class XcTreeComponent implements OnDestroy {
             document.body.addEventListener('keydown', this.keyCatcherOnKeydown);
             document.body.addEventListener('keyup', this.keyCatcherOnKeyup);
         });
+
+        afterEveryRender(() => this.stripRedundantTreeAriaAttributes());
     }
+
+    private stripRedundantTreeAriaAttributes(): void {
+        if (!this.omitSetSizePosInSet && !this.skipTreeitemTab) {
+            return;
+        }
+        const nodes = this.elementRef.nativeElement.querySelectorAll('mat-nested-tree-node');
+        nodes.forEach(node => {
+            if (this.omitSetSizePosInSet) {
+                node.removeAttribute('aria-setsize');
+                node.removeAttribute('aria-posinset');
+            }
+            if (this.skipTreeitemTab && node.getAttribute('tabindex') !== '-1') {
+                node.setAttribute('tabindex', '-1');
+            }
+        });
+    }
+
 
 
     private unsubscribeDataSource() {
@@ -246,7 +279,44 @@ export class XcTreeComponent implements OnDestroy {
 
 
     getTemplateAriaLabelByNode(node: XcTreeNode): string {
-        return this.i18n.translateSignal(node.name)();
+        return this.getNodeAriaLabel(node);
+    }
+
+    getNodeAriaLabel(node: XcTreeNode): string {
+        return this.translateLabels ? this.i18n.translateSignal(node.name)() : node.name;
+    }
+
+    onToggleActivate(node: XcTreeNode, event: Event): void {
+        event.preventDefault();
+        event.stopPropagation();
+        this.toggleNode(node);
+        this.restoreToggleFocus(event.currentTarget as HTMLElement | null);
+    }
+
+
+    onToggleKeydown(node: XcTreeNode, event: KeyboardEvent): void {
+        if (event.key !== 'Enter' && event.key !== ' ') {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        this.toggleNode(node);
+        this.restoreToggleFocus(event.currentTarget as HTMLElement | null);
+    }
+
+
+    private toggleNode(node: XcTreeNode): void {
+        if (this.recursiveToggling) {
+            this.treeControl.toggleDescendants(node);
+        } else {
+            this.treeControl.toggle(node);
+        }
+        this.cdRef.markForCheck();
+    }
+
+    private restoreToggleFocus(host: HTMLElement | null): void {
+        const button = host?.querySelector<HTMLElement>('button') ?? host;
+        setTimeout(() => button?.focus({ preventScroll: true }));
     }
 
 
@@ -357,7 +427,10 @@ export class XcTreeComponent implements OnDestroy {
     }
 
 
-    getAriaSetsize(node: XcTreeNode): number {
+    getAriaSetsize(node: XcTreeNode): number | null {
+        if (this.omitSetSizePosInSet) {
+            return null;
+        }
         let size = 1;
         if (node.parent) {
             // @ts-expect-error(TODO:)
@@ -367,7 +440,10 @@ export class XcTreeComponent implements OnDestroy {
     }
 
 
-    getAriaPosinset(node: XcTreeNode): number {
+    getAriaPosinset(node: XcTreeNode): number | null {
+        if (this.omitSetSizePosInSet) {
+            return null;
+        }
         let pos = 1;
         if (node.parent) {
 

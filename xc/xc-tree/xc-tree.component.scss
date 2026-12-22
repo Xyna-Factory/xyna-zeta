@@ -28,6 +28,13 @@ $template-width: 256px;
         outline: 1px solid $color-primary;
     }
 
+    &.xc-tree-skip-treeitem-tab {
+        mat-nested-tree-node:focus,
+        mat-nested-tree-node:focus-visible {
+            outline: none;
+        }
+    }
+
     display: block;
 
     &.allowselect .mat-tree-node {

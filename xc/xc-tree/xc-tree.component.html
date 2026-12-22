@@ -1,14 +1,14 @@
 <mat-tree
   [dataSource]="dataSource"
   [treeControl]="treeControl"
-  aria-live="polite"
-  aria-relevant="additions removals text all"
   xc-i18n-context="zeta.xc-tree"
   >
   <mat-nested-tree-node *matTreeNodeDef="let node"
+    [attr.tabindex]="skipTreeitemTab ? -1 : null"
     [attr.aria-level]="getAriaLevel(node)"
     [attr.aria-setsize]="getAriaSetsize(node)"
     [attr.aria-posinset]="getAriaPosinset(node)"
+    [attr.aria-expanded]="isNodeExpandable(node) ? (isNodeExpanded(node) ? 'true' : 'false') : null"
     >
     <div
       class="mat-tree-node"
@@ -23,8 +23,8 @@
           [class.rotated]="isNodeExpanded(node)"
           xc-icon-name="accordion"
           xc-icon-size="small"
-          matTreeNodeToggle
-          [matTreeNodeToggleRecursive]="recursiveToggling"
+          (click)="onToggleActivate(node, $event)"
+          (keydown)="onToggleKeydown(node, $event)"
           [xc-button-aria-label]="i18n.translateSignal('zeta.xc.tree.expand-collapse-arialabel')() + ' ' + (translateLabels ? i18n.translateSignal(node.name)() : node.name)"
           [xc-tooltip]="i18n.translateSignal('zeta.xc.tree.expand-collapse-tooltip')()"
           xc-tooltip-showdelay="1000"
@@ -42,7 +42,7 @@
       }
       <div class="child" [ngClass]="node.classes || []" [class.fixed]="node.fixed">
         <!-- label -->
-        <label [class.disabled]="isNodeDisabled(node)" [class.readonly]="isNodeReadonly(node)" [class.truncated]="!!node.value">
+        <label aria-hidden="true" [class.disabled]="isNodeDisabled(node)" [class.readonly]="isNodeReadonly(node)" [class.truncated]="!!node.value">
           <span>{{translateLabels ? i18n.translateSignal(node.name)() : node.name}}</span>
         </label>
 
@@ -75,7 +75,7 @@
         }
       </div>
     </div>
-    <div class="parent" [class.fixed]="node.fixed" [class.hidden]="isNodeCollapsed(node)">
+    <div role="group" class="parent" [class.fixed]="node.fixed" [class.hidden]="isNodeCollapsed(node)">
       <ng-container matTreeNodeOutlet />
     </div>
   </mat-nested-tree-node>
